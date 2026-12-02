@@ -418,7 +418,7 @@ a:hover {
 }
 
 .stat-icon img {
-    width: 40px;
+    width: 30px;
     height: auto;
 }
 
@@ -625,7 +625,7 @@ tbody {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 5px 0;
+    padding: 5px 8px;
     border: none;
     border-bottom: 1px solid rgba(110, 130, 122, 0.3);
     background: none;
@@ -637,7 +637,8 @@ tbody {
 }
 
 .yoy-legend button:hover {
-    background-color: rgba(110, 130, 122, 0.1);
+    background-color:  rgba(46, 56, 53, 0.171);
+    border-radius: 8px;
 }
 
 .yoy-legend .swatch {
@@ -655,4 +656,169 @@ tbody {
 
 .yoy-legend .off {
     opacity: 0.35;
+}
+
+/* ---------- training page ---------- */
+#training-view .page-content {
+    padding-top: 0;
+}
+
+#training-picker {
+    margin-bottom: 30px;
+}
+
+.tid-headline {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.tid-type {
+    font-size: 34px;
+    font-weight: bold;
+}
+
+.tid-pi {
+    color: rgb(110,130,122);
+    font-size: 14px;
+}
+
+.tid-about {
+    text-align: center;
+    color: rgb(46,56,65);
+    font-size: 13px;
+    margin: 8px 0 24px 0;
+}
+
+.tid-bar {
+    display: flex;
+    height: 26px;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 0 10px;
+}
+
+.tid-bar-labels {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 14px 10px 0 10px;
+    font-size: 12px;
+    color: rgb(46,56,65);
+}
+
+.tid-bar-labels span {
+    color: rgb(110,130,122);
+}
+
+.tid-bar-labels b {
+    display: block;
+    font-size: 18px;
+    margin-top: 4px;
+}
+
+.swatch-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 6px;
+}
+
+/* calendar: one row per year, 12 month cells */
+.tid-row {
+    display: grid;
+    grid-template-columns: 70px repeat(12, 1fr);
+    gap: 4px;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.tid-head span {
+    text-align: center;
+    font-size: 11px;
+    color: rgb(110,130,122);
+}
+
+.tid-year {
+    border: none;
+    background: none;
+    padding: 0;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 13px;
+    font-weight: bold;
+    color: rgb(46,56,65);
+    text-align: left;
+    cursor: pointer;
+}
+
+.tid-cell,
+.tid-week {
+    display: block;
+    border-radius: 4px;
+    cursor: default;
+}
+
+.tid-cell {
+    height: 28px;
+}
+
+.tid-weeks {
+    display: grid;
+    grid-template-columns: repeat(53, 1fr);
+    gap: 2px;
+    margin: 0 0 10px 74px;
+}
+
+.tid-weeks[hidden] {
+    display: none;
+}
+
+.tid-week {
+    height: 16px;
+    border-radius: 2px;
+}
+
+.tid-cell.empty,
+.tid-week.empty {
+    background: transparent;
+    outline: 1px dashed rgba(110, 130, 122, 0.4);
+    outline-offset: -1px;
+}
+
+.tid-cell.low,
+.tid-week.low {
+    opacity: 0.35;
+}
+
+.tid-legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px 24px;
+    margin-top: 20px;
+    font-size: 12px;
+    color: rgb(46,56,65);
+}
+
+.tid-legend span:last-child {
+    display: block;
+    margin-left: 16px;
+    color: rgb(110,130,122);
+    font-size: 11px;
+}
+
+@media only screen and (max-width: 800px) {
+    .tid-row {
+        grid-template-columns: 50px repeat(12, 1fr);
+        gap: 2px;
+    }
+    .tid-weeks {
+        margin-left: 52px;
+        gap: 1px;
+    }
+    .tid-bar-labels b {
+        font-size: 14px;
+    }
 }

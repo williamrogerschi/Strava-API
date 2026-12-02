@@ -15,19 +15,18 @@ const DAY = 864e5
 //////// ELEMENTS + STATE ////////
 const $ = (sel) => document.querySelector(sel)
 const loading = $('#loading')
-const dropBtn = $('.dropbtn')
-const dropdown = $('#myDropdown')
 const statList = $('#stat-list')
 const fitnessNote = $('#fitness-note')
 const table = $('#rides')
-const views = { stats: $('#stats-view'), activities: $('#activities-view') }
+const views = { stats: $('#stats-view'), activities: $('#activities-view'), training: $('#training-view') }
 
 let rides = [] // newest first, straight from /api/rides
 let fitnessChart = null
 let heatmapPainted = false
+let trainingReady = false
 
 
-//////// PAGES (hash routing: #stats / #activities) ////////
+//////// PAGES (hash routing: #stats / #activities / #training) ////////
 const route = () => {
   const name = views[location.hash.slice(1)] ? location.hash.slice(1) : 'stats'
   Object.entries(views).forEach(([key, el]) => (el.hidden = key !== name))
@@ -36,6 +35,11 @@ const route = () => {
   if (name === 'activities' && rides.length && !heatmapPainted) {
     paintHeatmap(rides)
     heatmapPainted = true
+  }
+  // same idea for the Training page charts
+  if (name === 'training' && rides.length && !trainingReady) {
+    initTraining()
+    trainingReady = true
   }
 }
 window.addEventListener('hashchange', route)
@@ -79,7 +83,6 @@ const STATS = [
 ]
 
 const showPeriod = (period) => {
-  dropBtn.textContent = period.label
   const inPeriod = rides.filter(period.test)
   const totals = summarize(inPeriod)
   statList.innerHTML = STATS.map(([icon, label, value]) => `
@@ -88,19 +91,28 @@ const showPeriod = (period) => {
       <p>${label}: ${value(totals)}</p>
     </div>`).join('')
   showRecords(inPeriod)
-  drawFitness(inPeriod)
 }
 
-const buildDropdown = (periods) => {
-  periods.forEach((period) => {
+// Reusable picker: a .rider-stats wrapper holding a .dropbtn and an empty .dropdown-content
+const makeDropdown = (wrapper, options, onPick) => {
+  const btn = wrapper.querySelector('.dropbtn')
+  const menu = wrapper.querySelector('.dropdown-content')
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation()
+    document.querySelectorAll('.dropdown-content.show').forEach((m) => m !== menu && m.classList.remove('show'))
+    menu.classList.toggle('show')
+  })
+  options.forEach((opt) => {
     const a = document.createElement('a')
-    a.href = '#stats'
-    a.textContent = period.label
+    a.href = '#'
+    a.textContent = opt.label
     a.addEventListener('click', (e) => {
-      e.preventDefault()
-      showPeriod(period)
+      e.preventDefault() // don't let '#' change the page
+      btn.textContent = opt.label
+      menu.classList.remove('show')
+      onPick(opt)
     })
-    dropdown.appendChild(a)
+    menu.appendChild(a)
   })
 }
 
@@ -294,6 +306,142 @@ const drawYearOverYear = () => {
 }
 
 
+//////// TRAINING DISTRIBUTION (Training page) ////////
+// Each ride carries zones = [easy Z1+Z2, threshold Z3+Z4, hard Z5+] seconds (from the function).
+// Classification follows the rules Intervals.icu's developer posted on their forum (checked in order).
+const TID_TYPES = {
+  Base:      { color: '#acbaa1', about: 'Almost all easy riding, very little intensity' },
+  Pyramidal: { color: '#718f6b', about: 'Mostly easy, some threshold, a little hard' },
+  Polarized: { color: '#756d48', about: 'Mostly easy plus hard efforts, little in between' },
+  Threshold: { color: '#bd8a49', about: 'Heavy on tempo / threshold work' },
+  HIIT:      { color: '#91662f', about: 'Hard efforts dominate' },
+  Unique:    { color: '#6c6867', about: "Doesn't fit the usual patterns" },
+}
+const ZONE_GROUPS = [
+  ['Easy', 'Z1-Z2', '#718f6b'],
+  ['Threshold', 'Z3-Z4', '#bd8a49'],
+  ['Hard', 'Z5+', '#91662f'],
+]
+const MIN_HOURS = { week: 2, month: 5 } // below this, the label isn't trustworthy (one sprint can flip it)
+
+const fmtPI = (pi) => (Math.floor(pi * 100) / 100).toFixed(2) // truncated, like Intervals.icu
+
+const sumZones = (list) =>
+  list.reduce((t, r) => (r.zones ? t.map((v, i) => v + r.zones[i]) : t), [0, 0, 0])
+
+const classify = (zones) => {
+  const total = zones[0] + zones[1] + zones[2]
+  if (!total) return null
+  const [s1, s2, s3] = zones.map((v) => (v / total) * 100)
+  let type
+  if (s3 > s2 && s3 > (s1 + s2) / 2) type = 'HIIT'
+  else if (s3 > s2 && s1 > s2) type = 'Polarized'
+  else if (s1 > 3.99 * s2 && s1 > 3 * (s2 + s3)) type = 'Base'
+  else if (s1 >= 1.4 * s2 && s2 >= 1.4 * s3 && s3 >= 5) type = 'Pyramidal'
+  else if (s1 < 4 * s2 && s2 > s3 / 2) type = 'Threshold'
+  else type = 'Unique'
+  // Polarization index (Treff et al.): log10(easy/threshold x hard%)
+  const pi = s2 > 0 && s3 > 0 ? Math.log10((s1 / s2) * s3) : null
+  return { type, pi, pct: [s1, s2, s3], hours: total / 3600 }
+}
+
+const showTrainingResult = (list) => {
+  const result = classify(sumZones(list))
+  const box = $('#tid-result')
+  if (!result) {
+    box.innerHTML = '<p class="card-note">No power or heart rate zone data for this period.</p>'
+    return
+  }
+  const { type, pi, pct, hours } = result
+  box.innerHTML = `
+    <div class="tid-headline">
+      <span class="tid-type" style="color:${TID_TYPES[type].color}">${type}</span>
+      ${pi != null ? `<span class="tid-pi">Polarization index ${fmtPI(pi)}</span>` : ''}
+    </div>
+    <p class="tid-about">${TID_TYPES[type].about} &middot; ${fmt(hours)} hrs of zone data</p>
+    <div class="tid-bar">
+      ${ZONE_GROUPS.map(([, , color], i) => `<span style="width:${pct[i]}%;background:${color}"></span>`).join('')}
+    </div>
+    <div class="tid-bar-labels">
+      ${ZONE_GROUPS.map(([name, zones, color], i) => `
+        <div><span class="swatch-dot" style="background:${color}"></span>${name} <span>(${zones})</span><b>${round(pct[i], 1)}%</b></div>`).join('')}
+    </div>`
+}
+
+const tidTooltip = (label, result) =>
+  result
+    ? `${label}: ${result.type}${result.pi != null ? ` (PI ${fmtPI(result.pi)})` : ''}\n` +
+      `Easy ${round(result.pct[0])}% / Threshold ${round(result.pct[1])}% / Hard ${round(result.pct[2])}%\n` +
+      `${round(result.hours, 1)} hrs of zone data`
+    : `${label}: no zone data`
+
+const tidCell = (list, label, minHours, cls) => {
+  const result = classify(sumZones(list))
+  const style = result ? `background:${TID_TYPES[result.type].color}` : ''
+  const faded = result && result.hours < minHours ? ' low' : ''
+  return `<span class="${cls}${result ? '' : ' empty'}${faded}" style="${style}" title="${esc(tidTooltip(label, result))}"></span>`
+}
+
+const renderTrainingCalendar = () => {
+  const zoneRides = rides.filter((r) => r.zones)
+  const years = [...new Set(zoneRides.map((r) => r.date.slice(0, 4)))].sort().reverse()
+  const cal = $('#tid-calendar')
+  if (!years.length) {
+    cal.innerHTML = '<p class="card-note">No power or heart rate zone data yet.</p>'
+    return
+  }
+  const header = `<div class="tid-row tid-head"><span></span>${MONTHS.map((m) => `<span>${m}</span>`).join('')}</div>`
+  cal.innerHTML = header + years.map((year) => {
+    const months = MONTHS.map((m, i) => {
+      const key = `${year}-${String(i + 1).padStart(2, '0')}`
+      return tidCell(zoneRides.filter((r) => r.date.startsWith(key)), `${m} ${year}`, MIN_HOURS.month, 'tid-cell')
+    }).join('')
+    return `<div class="tid-row"><button type="button" class="tid-year" data-year="${year}">${year} ▸</button>${months}</div>
+            <div class="tid-weeks" data-weeks="${year}" hidden></div>`
+  }).join('')
+
+  cal.querySelectorAll('.tid-year').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const year = btn.dataset.year
+      const row = cal.querySelector(`[data-weeks="${year}"]`)
+      if (!row.innerHTML) {
+        // every week (Mon-Sun) whose Monday falls in this year
+        let monday = weekStart(`${year}-01-07`)
+        const weeks = []
+        while (monday.startsWith(year)) {
+          const end = addDays(monday, 6)
+          const inWeek = zoneRides.filter((r) => r.date.slice(0, 10) >= monday && r.date.slice(0, 10) <= end)
+          weeks.push(tidCell(inWeek, `Week of ${fmtDate(monday)}`, MIN_HOURS.week, 'tid-week'))
+          monday = addDays(monday, 7)
+        }
+        row.innerHTML = weeks.join('')
+      }
+      row.hidden = !row.hidden
+      btn.textContent = `${year} ${row.hidden ? '▸' : '▾'}`
+    })
+  })
+
+  $('#tid-legend').innerHTML = Object.entries(TID_TYPES).map(([name, { color, about }]) => `
+    <div><span class="swatch-dot" style="background:${color}"></span><b>${name}</b><span>${about}</span></div>`).join('')
+}
+
+const initTraining = () => {
+  const zoneYears = [...new Set(rides.filter((r) => r.zones).map((r) => r.date.slice(0, 4)))].sort().reverse()
+  const periods = [
+    { label: 'All Time', test: () => true },
+    ...zoneYears.map((y) => ({ label: y, test: (r) => r.date.startsWith(y) })),
+  ]
+  const show = (period) => {
+    const list = rides.filter(period.test)
+    showTrainingResult(list)
+    drawFitness(list)
+  }
+  makeDropdown($('#training-picker'), periods, show)
+  show(periods[0])
+  renderTrainingCalendar()
+}
+
+
 //////// FITNESS & FORM CHART ////////
 Chart.defaults.font.family = "'Roboto Mono', monospace"
 
@@ -451,20 +599,18 @@ window.addEventListener('load', async () => {
   $('#about-city').textContent = [profile.city, profile.state].filter(Boolean).join(', ')
 
   const periods = buildPeriods()
-  buildDropdown(periods)
+  makeDropdown($('#stats-picker'), periods, showPeriod)
   showPeriod(periods[0])
   showConsistency()
   drawYearOverYear()
   renderTable()
 
   loading.innerHTML = ''
-  route() // paints the heatmap if we landed on #activities
+  route() // paints the heatmap / training charts if we landed on those pages
 })
 
 
-//////// DROPDOWN ////////
-const statsDD = () => dropdown.classList.toggle('show')
-
+//////// DROPDOWNS: click anywhere else to close ////////
 window.onclick = (event) => {
   if (!event.target.matches('.dropbtn')) {
     document.querySelectorAll('.dropdown-content.show').forEach((d) => d.classList.remove('show'))

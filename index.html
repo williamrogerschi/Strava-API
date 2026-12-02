@@ -28,6 +28,7 @@
         <ul class="nav-bar">
             <a href="#stats" data-view="stats">Stats</a>
             <a href="#activities" data-view="activities">Activities</a>
+            <a href="#training" data-view="training">Training</a>
         </ul>
     </div>
 
@@ -48,9 +49,9 @@
                     </ul>
                 </div>
                 <div id="stat-icons">
-                    <div class="rider-stats">
-                        <button onclick="statsDD()" class="dropbtn">All Time</button>
-                        <div id="myDropdown" class="dropdown-content"></div>
+                    <div class="rider-stats" id="stats-picker">
+                        <button class="dropbtn">All Time</button>
+                        <div class="dropdown-content"></div>
                     </div>
                     <div id="stat-list"></div>
                     <p class="stat-section">Consistency <span>(all time)</span></p>
@@ -62,11 +63,6 @@
                 <div id="records-container" class="card">
                     <p class="card-title">Personal Records</p>
                     <table id="records" class="pr-table"></table>
-                </div>
-                <div id="fitness-container" class="card">
-                    <p class="card-title">Fitness &amp; Form</p>
-                    <div class="chart-wrap"><canvas id="fitness-chart"></canvas></div>
-                    <p id="fitness-note" class="card-note"></p>
                 </div>
                 <div id="yoy-container" class="card">
                     <p class="card-title">Year over Year</p>
@@ -91,6 +87,34 @@
                         <p id="act-title">Activities</p>
                     </div>
                     <div class="table-wrap"><table id="rides"></table></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRAINING PAGE -->
+        <section id="training-view" class="main-page view" hidden>
+            <div class="page-content">
+                <div class="rider-stats" id="training-picker">
+                    <button class="dropbtn">All Time</button>
+                    <div class="dropdown-content"></div>
+                </div>
+
+                <div id="tid-container" class="card">
+                    <p class="card-title">Training Distribution</p>
+                    <div id="tid-result"></div>
+                </div>
+
+                <div id="fitness-container" class="card">
+                    <p class="card-title">Fitness &amp; Form</p>
+                    <div class="chart-wrap"><canvas id="fitness-chart"></canvas></div>
+                    <p id="fitness-note" class="card-note"></p>
+                </div>
+
+                <div id="tid-calendar-container" class="card">
+                    <p class="card-title">Training Calendar</p>
+                    <div id="tid-calendar"></div>
+                    <p class="card-note">Click a year to see its weeks. Faded = too little zone data to trust the label.</p>
+                    <div id="tid-legend" class="tid-legend"></div>
                 </div>
             </div>
         </section>

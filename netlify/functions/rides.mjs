@@ -13,6 +13,23 @@ const elevationFor = (a) => {
   return Math.min(raw, a.distance * (FLAT_FT_PER_MILE / 5280)) // ft/mile is unitless, so it works on meters too
 }
 
+// Time in the 3 training-distribution buckets: [easy Z1+Z2, threshold Z3+Z4, hard Z5+], in seconds.
+// Like Intervals.icu's "combined zones": power zones if the ride has them, otherwise heart rate zones.
+const threeZones = (a) => {
+  const power = Array.isArray(a.icu_zone_times) ? a.icu_zone_times.filter((z) => /^Z\d$/.test(z?.id)) : []
+  if (power.some((z) => z.secs > 0)) {
+    const sum = (lo, hi) =>
+      power.filter((z) => +z.id.slice(1) >= lo && +z.id.slice(1) <= hi).reduce((t, z) => t + (z.secs || 0), 0)
+    return { src: 'power', z: [sum(1, 2), sum(3, 4), sum(5, 9)] }
+  }
+  const hr = Array.isArray(a.icu_hr_zone_times) ? a.icu_hr_zone_times : []
+  if (hr.some((v) => v > 0)) {
+    const sum = (lo, hi) => hr.slice(lo - 1, hi).reduce((t, v) => t + (v || 0), 0)
+    return { src: 'hr', z: [sum(1, 2), sum(3, 4), sum(5, hr.length)] }
+  }
+  return { src: 'none', z: null }
+}
+
 const json = (body, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(body), {
     status,
@@ -74,6 +91,11 @@ export default async (req) => {
       bySource: tally((a) => a.source),
       byFileType: tally((a) => a.file_type),
       byYear: tally((a) => a.start_date_local?.slice(0, 4)),
+      zoneSource: tally((a) => threeZones(a).src), // power / hr / none
+      zoneFieldsSeen: {
+        icu_zone_times: activities.find((a) => a.icu_zone_times)?.icu_zone_times ?? 'missing',
+        icu_hr_zone_times: activities.find((a) => a.icu_hr_zone_times)?.icu_hr_zone_times ?? 'missing',
+      },
     })
   }
 
@@ -95,6 +117,7 @@ export default async (req) => {
       intensity: a.icu_intensity ?? null,
       ctl: a.icu_ctl ?? null, // fitness
       atl: a.icu_atl ?? null, // fatigue
+      zones: threeZones(a).z, // [easy, threshold, hard] seconds, or null
     }))
     .sort((a, b) => b.date.localeCompare(a.date))
 
