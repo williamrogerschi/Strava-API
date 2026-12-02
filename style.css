@@ -42,7 +42,7 @@ ul {
 a {
     padding: 0 20px 0 20px;
     text-decoration: none;
-    color: rgb(110,130,122)
+    color: rgb(110,130,122);
 }
 
 a:hover {
@@ -62,33 +62,69 @@ a:hover {
     background-color:rgb(217, 249, 67, 1);
 }
 
+/* ---------- nav: sliding hover pill (modeled on netlify.com) ---------- */
 .nav-bar {
-    display: flex;
-    justify-content: flex-start;
-    align-content: center;
     position: relative;
-    text-decoration: none;
-    width: auto;
-    padding: 0px;
-    color: rgb(46,56,65);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 8px 12px;
 }
 
-.nav-bar:hover {
-    color: rgb(177,186,236);
-    display: flex;
-    text-decoration: none;
-    width: 100%;
-    padding: 0px;
-    font-weight: bold;
+.nav-bar a {
+    position: relative;
+    z-index: 1; /* above the pill */
+    display: block;
+    padding: 8px 16px;
+    border-radius: 60px;
+    color: rgb(110,130,122);
     cursor: pointer;
+    transition: color 0.2s cubic-bezier(.25, .1, .25, 1);
+}
+
+.nav-bar a:hover,
+.nav-bar a.active {
+    color: rgb(69, 91, 110);
+}
+
+.nav-bar a.active {
+    font-weight: bold;
+    color:rgb(238, 22, 22);
+}
+
+.nav-highlight {
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 0;
+    width: var(--hl-w, 0px);
+    transform: translateX(var(--hl-x, 0px));
+    border-radius: 10px;
+    background: color-mix(in oklab, rgb(46,56,65) 20%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        transform 0.26s cubic-bezier(.22, 1, .36, 1),
+        width 0.26s cubic-bezier(.22, 1, .36, 1),
+        opacity 0.15s cubic-bezier(.25, .1, .25, 1);
+}
+
+.nav-bar.hovering .nav-highlight {
+    opacity: 1;
 }
 
 @media only screen and (max-width: 800px) {
     .nav-bar {
-        width: auto;
-        font-size: 10px;
-        display: flex;
-        justify-content: flex-start;
+        padding: 6px 8px;
+        font-size: 12px;
+    }
+    .nav-bar a {
+        padding: 6px 12px;
+    }
+    .nav-highlight {
+        top: 6px;
+        bottom: 6px;
     }
 }
 
@@ -447,11 +483,6 @@ tbody {
     display: none !important;
 }
 
-.nav-bar a.active {
-    color: rgb(46,56,65);
-    font-weight: bold;
-}
-
 .page-content {
     flex: 1;
     min-width: 0;
@@ -553,6 +584,7 @@ tbody {
 .pr-table .pr-value {
     font-weight: bold;
     white-space: nowrap;
+    color:rgb(238, 22, 22);
 }
 
 .pr-table span {
@@ -578,4 +610,49 @@ tbody {
 
 #yoy-container .chart-wrap {
     height: 460px;
+}
+
+/* ---------- year over year legend ---------- */
+.yoy-legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 2px 24px;
+    margin-top: 20px;
+    padding: 0 10px;
+}
+
+.yoy-legend button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    border: none;
+    border-bottom: 1px solid rgba(110, 130, 122, 0.3);
+    background: none;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 12px;
+    color: rgb(46,56,65);
+    cursor: pointer;
+    text-align: left;
+}
+
+.yoy-legend button:hover {
+    background-color: rgba(110, 130, 122, 0.1);
+}
+
+.yoy-legend .swatch {
+    flex: none;
+    width: 22px;
+}
+
+.yoy-legend .yoy-year {
+    font-weight: bold;
+}
+
+.yoy-legend .yoy-miles {
+    margin-left: auto;
+}
+
+.yoy-legend .off {
+    opacity: 0.35;
 }

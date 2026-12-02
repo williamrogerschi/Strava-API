@@ -187,8 +187,27 @@ const showConsistency = () => {
 
 
 //////// YEAR OVER YEAR (cumulative miles, last few years) ////////
-// Current year is the bold dark line; older years get spread-out muted colors
-const yoyColor = (i, count) => (i === 0 ? 'rgb(46,56,65)' : `hsl(${Math.round((i - 1) * (300 / Math.max(count - 1, 1)))}, 45%, 55%)`)
+// Current year = Pirate Black. Older years cycle through the palette, alternating color families so
+// neighboring years don't blend. Once the palette runs out, the cycle repeats as dashed lines.
+const YOY_CURRENT = '#363837' // Pirate Black
+const YOY_PALETTE = [
+  '#718f6b', // Turf Green
+  '#91662f', // Golden Brown
+  '#6c6867', // Charcoal Gray
+  '#756d48', // Olive Drab
+  '#bd8a49', // Spruce Yellow
+  '#ab8570', // Tawny Brown
+  '#96a480', // PMS 4179 C
+  '#cf9d62', // Oak Buff
+  '#c2a595', // Rugby Tan
+  '#acbaa1', // Laurel Green
+  '#e3c8b5', // Cream Tan
+]
+const yoyStyle = (i) => {
+  if (i === 0) return { color: YOY_CURRENT, dash: [] }
+  const n = i - 1
+  return { color: YOY_PALETTE[n % YOY_PALETTE.length], dash: n >= YOY_PALETTE.length ? [6, 4] : [] }
+}
 const MONTH_STARTS = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const dayOfYear = (iso) => {
@@ -208,17 +227,19 @@ const drawYearOverYear = () => {
       total += r.distance * M_TO_MI
       points.push({ x: dayOfYear(r.date), y: Math.round(total) })
     })
-    const color = yoyColor(i, years.length)
+    const { color, dash } = yoyStyle(i)
     datasets.push({
-      label: `${year} (${fmt(total)} mi)`,
+      label: year,
+      total, // miles, shown in the legend
       data: points,
       borderColor: color,
       backgroundColor: color,
+      borderDash: dash,
       borderWidth: i === 0 ? 3 : 1.5, // current year stands out
     })
   })
 
-  new Chart($('#yoy-chart'), {
+  const chart = new Chart($('#yoy-chart'), {
     type: 'line',
     data: { datasets },
     options: {
@@ -238,17 +259,37 @@ const drawYearOverYear = () => {
         y: { beginAtZero: true, ticks: { callback: (v) => `${fmt(v)} mi` } },
       },
       plugins: {
+        legend: { display: false }, // custom grid legend below the chart instead
         tooltip: {
           callbacks: {
             title: (items) => {
               const d = new Date(Date.UTC(2001, 0, items[0].parsed.x))
               return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
             },
-            label: (item) => `${item.dataset.label.split(' ')[0]}: ${fmt(item.parsed.y)} mi`,
+            label: (item) => `${item.dataset.label}: ${fmt(item.parsed.y)} mi`,
           },
         },
       },
     },
+  })
+
+  // Uniform legend grid: color line, year, miles. Click to hide/show a year.
+  const legend = $('#yoy-legend')
+  legend.innerHTML = ''
+  datasets.forEach((ds, i) => {
+    const item = document.createElement('button')
+    item.type = 'button'
+    item.innerHTML = `
+      <span class="swatch" style="border-top: 3px ${ds.borderDash.length ? 'dashed' : 'solid'} ${ds.borderColor}"></span>
+      <span class="yoy-year">${ds.label}</span>
+      <span class="yoy-miles">${fmt(ds.total)} mi</span>`
+    item.addEventListener('click', () => {
+      const visible = !chart.isDatasetVisible(i)
+      chart.setDatasetVisibility(i, visible)
+      item.classList.toggle('off', !visible)
+      chart.update()
+    })
+    legend.appendChild(item)
   })
 }
 
@@ -277,9 +318,9 @@ const drawFitness = (list) => {
   const data = {
     labels: shown.map(([day]) => day),
     datasets: [
-      line('Fitness', 'rgb(46,56,65)', shown.map(([, r]) => round(r.ctl, 1))),
-      line('Fatigue', 'rgb(177,186,236)', shown.map(([, r]) => round(r.atl, 1))),
-      line('Form', 'rgb(110,130,122)', shown.map(([, r]) => round(r.ctl - r.atl, 1)), { borderDash: [5, 4] }),
+      line('Fitness', 'rgb(217, 249, 67, 1)', shown.map(([, r]) => round(r.ctl, 1))),
+      line('Fatigue', 'rgb(238, 22, 22)', shown.map(([, r]) => round(r.atl, 1))),
+      line('Form', 'rgb(3, 73, 64)', shown.map(([, r]) => round(r.ctl - r.atl, 1)), { borderDash: [5, 4] }),
     ],
   }
 
@@ -429,6 +470,29 @@ window.onclick = (event) => {
     document.querySelectorAll('.dropdown-content.show').forEach((d) => d.classList.remove('show'))
   }
 }
+
+
+//////// NAV HOVER PILL (slides between links, like netlify.com) ////////
+const navList = document.querySelector('.nav-bar')
+const pill = document.createElement('span')
+pill.className = 'nav-highlight'
+navList.prepend(pill)
+
+navList.querySelectorAll('a').forEach((link) => {
+  link.addEventListener('mouseenter', () => {
+    const entering = !navList.classList.contains('hovering')
+    // Coming in from outside: jump straight to the link and fade in. Already hovering: slide over.
+    if (entering) pill.style.transition = 'opacity 0.15s'
+    navList.style.setProperty('--hl-x', `${link.offsetLeft}px`)
+    navList.style.setProperty('--hl-w', `${link.offsetWidth}px`)
+    navList.classList.add('hovering')
+    if (entering) {
+      pill.getBoundingClientRect() // apply the jump before turning sliding back on
+      pill.style.transition = ''
+    }
+  })
+})
+navList.addEventListener('mouseleave', () => navList.classList.remove('hovering'))
 
 
 //////// STICKY NAV ////////
