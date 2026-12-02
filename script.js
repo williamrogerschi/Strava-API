@@ -33,7 +33,7 @@ const route = () => {
   document.querySelectorAll('.nav-bar a').forEach((a) => a.classList.toggle('active', a.dataset.view === name))
   // cal-heatmap can't measure itself while hidden, so paint it the first time the page is shown
   if (name === 'activities' && rides.length && !heatmapPainted) {
-    paintHeatmap(rides)
+    initActivitiesHeatmap()
     heatmapPainted = true
   }
   // same idea for the Training page charts
@@ -117,6 +117,22 @@ const makeDropdown = (wrapper, options, onPick) => {
 }
 
 
+// Row of pill buttons (Training page): click one to pick it
+const makeChips = (container, options, onPick) => {
+  options.forEach((opt, i) => {
+    const chip = document.createElement('button')
+    chip.type = 'button'
+    chip.className = 'chip' + (i === 0 ? ' active' : '')
+    chip.textContent = opt.label
+    chip.addEventListener('click', () => {
+      container.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip))
+      onPick(opt)
+    })
+    container.appendChild(chip)
+  })
+}
+
+
 //////// PERSONAL RECORDS (follows the period picker) ////////
 const MIN_SPEED_MILES = 20 // so short errand rides can't win fastest avg speed
 
@@ -139,11 +155,12 @@ const showRecords = (list) => {
       return v != null && v > 0 && (!top || v > value(top)) ? r : top
     }, null)
     if (!best) return `<tr><td>${label}</td><td>-</td><td></td></tr>`
-    const name = esc(best.name)
-    const link = best.id
-      ? `<a href="https://intervals.icu/activities/${esc(best.id)}" target="_blank" rel="noopener">${name}</a>`
-      : name
-    return `<tr><td>${label}</td><td class="pr-value">${show(best)}</td><td>${link}<br><span>${fmtDate(best.date)}</span></td></tr>`
+    // name + date wrapped together so the whole block highlights on hover and opens the ride
+    const inner = `<span class="pr-name">${esc(best.name)}</span><br><span>${fmtDate(best.date)}</span>`
+    const ride = best.id
+      ? `<a class="pr-ride" href="https://intervals.icu/activities/${esc(best.id)}" target="_blank" rel="noopener">${inner}</a>`
+      : `<div class="pr-ride">${inner}</div>`
+    return `<tr><td>${label}</td><td class="pr-value">${show(best)}</td><td>${ride}</td></tr>`
   }).join('')
 }
 
@@ -199,26 +216,25 @@ const showConsistency = () => {
 
 
 //////// YEAR OVER YEAR (cumulative miles, last few years) ////////
-// Current year = Pirate Black. Older years cycle through the palette, alternating color families so
-// neighboring years don't blend. Once the palette runs out, the cycle repeats as dashed lines.
+// Current year = Pirate Black. Older years use the Training heatmap palette, ordered so neighboring
+// years contrast. Each time the palette runs out it repeats with a new line style: solid, dashed, dotted.
 const YOY_CURRENT = '#363837' // Pirate Black
 const YOY_PALETTE = [
-  '#718f6b', // Turf Green
-  '#91662f', // Golden Brown
-  '#6c6867', // Charcoal Gray
-  '#756d48', // Olive Drab
-  '#bd8a49', // Spruce Yellow
-  '#ab8570', // Tawny Brown
-  '#96a480', // PMS 4179 C
-  '#cf9d62', // Oak Buff
-  '#c2a595', // Rugby Tan
-  '#acbaa1', // Laurel Green
-  '#e3c8b5', // Cream Tan
+  '#065eff', // cobalt (Pyramidal)
+  '#ee1616', // red (HIIT)
+  '#d9f943', // lime (Base)
+  '#0d4752', // dark teal (Polarized)
+  '#eb683e', // orange (Unique)
+  '#c1b5ff', // lavender (Threshold)
 ]
+const YOY_DASHES = [[], [6, 4], [2, 3]] // solid, dashed, dotted
 const yoyStyle = (i) => {
-  if (i === 0) return { color: YOY_CURRENT, dash: [] }
+  if (i === 0) return { color: YOY_CURRENT, dash: YOY_DASHES[0] }
   const n = i - 1
-  return { color: YOY_PALETTE[n % YOY_PALETTE.length], dash: n >= YOY_PALETTE.length ? [6, 4] : [] }
+  return {
+    color: YOY_PALETTE[n % YOY_PALETTE.length],
+    dash: YOY_DASHES[Math.floor(n / YOY_PALETTE.length) % YOY_DASHES.length],
+  }
 }
 const MONTH_STARTS = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -292,7 +308,7 @@ const drawYearOverYear = () => {
     const item = document.createElement('button')
     item.type = 'button'
     item.innerHTML = `
-      <span class="swatch" style="border-top: 3px ${ds.borderDash.length ? 'dashed' : 'solid'} ${ds.borderColor}"></span>
+      <span class="swatch" style="border-top: 3px ${['solid', 'dashed', 'dotted'][YOY_DASHES.indexOf(ds.borderDash)]} ${ds.borderColor}"></span>
       <span class="yoy-year">${ds.label}</span>
       <span class="yoy-miles">${fmt(ds.total)} mi</span>`
     item.addEventListener('click', () => {
@@ -308,22 +324,23 @@ const drawYearOverYear = () => {
 
 //////// TRAINING DISTRIBUTION (Training page) ////////
 // Each ride carries zones = [easy Z1+Z2, threshold Z3+Z4, hard Z5+] seconds (from the function).
-// Classification follows the rules Intervals.icu's developer posted on their forum (checked in order).
+// Classification follows the rules Intervals.icu's developer posted on their forum (checked in order),
+// with one tweak: Polarized needs at least 5% hard time (like their Pyramidal rule), so an easy Z1 ride
+// with a few seconds of power spikes reads as Base instead of Polarized.
+// Race day palette
 const TID_TYPES = {
-  Base:      { color: '#acbaa1', about: 'Almost all easy riding, very little intensity' },
-  Pyramidal: { color: '#718f6b', about: 'Mostly easy, some threshold, a little hard' },
-  Polarized: { color: '#756d48', about: 'Mostly easy plus hard efforts, little in between' },
-  Threshold: { color: '#bd8a49', about: 'Heavy on tempo / threshold work' },
-  HIIT:      { color: '#91662f', about: 'Hard efforts dominate' },
-  Unique:    { color: '#6c6867', about: "Doesn't fit the usual patterns" },
+  Base:      { color: '#d9f943', about: 'Almost all easy riding, very little intensity' },
+  Pyramidal: { color: '#065eff', about: 'Mostly easy, some threshold, a little hard' },
+  Polarized: { color: '#0d4752', about: 'Mostly easy plus hard efforts, little in between' },
+  Threshold: { color: '#c1b5ff', about: 'Heavy on tempo / threshold work' },
+  HIIT:      { color: '#ee1616', about: 'Hard efforts dominate' },
+  Unique:    { color: '#eb683e', about: "Doesn't fit the usual patterns" },
 }
 const ZONE_GROUPS = [
-  ['Easy', 'Z1-Z2', '#718f6b'],
-  ['Threshold', 'Z3-Z4', '#bd8a49'],
-  ['Hard', 'Z5+', '#91662f'],
+  ['Easy', 'Z1-Z2', '#d9f943'],
+  ['Threshold', 'Z3-Z4', '#c1b5ff'],
+  ['Hard', 'Z5+', '#ee1616'],
 ]
-const MIN_HOURS = { week: 2, month: 5 } // below this, the label isn't trustworthy (one sprint can flip it)
-
 const fmtPI = (pi) => (Math.floor(pi * 100) / 100).toFixed(2) // truncated, like Intervals.icu
 
 const sumZones = (list) =>
@@ -335,7 +352,7 @@ const classify = (zones) => {
   const [s1, s2, s3] = zones.map((v) => (v / total) * 100)
   let type
   if (s3 > s2 && s3 > (s1 + s2) / 2) type = 'HIIT'
-  else if (s3 > s2 && s1 > s2) type = 'Polarized'
+  else if (s3 > s2 && s1 > s2 && s3 >= 5) type = 'Polarized'
   else if (s1 > 3.99 * s2 && s1 > 3 * (s2 + s3)) type = 'Base'
   else if (s1 >= 1.4 * s2 && s2 >= 1.4 * s3 && s3 >= 5) type = 'Pyramidal'
   else if (s1 < 4 * s2 && s2 > s3 / 2) type = 'Threshold'
@@ -354,75 +371,156 @@ const showTrainingResult = (list) => {
   }
   const { type, pi, pct, hours } = result
   box.innerHTML = `
-    <div class="tid-headline">
-      <span class="tid-type" style="color:${TID_TYPES[type].color}">${type}</span>
-      ${pi != null ? `<span class="tid-pi">Polarization index ${fmtPI(pi)}</span>` : ''}
-    </div>
-    <p class="tid-about">${TID_TYPES[type].about} &middot; ${fmt(hours)} hrs of zone data</p>
+    <div class="tid-type" style="color:${TID_TYPES[type].color}">${type}</div>
+    ${pi != null ? `<p class="tid-meta">Polarization index ${fmtPI(pi)}</p>` : ''}
+    <p class="tid-meta">${fmt(hours)} hrs of zone data</p>
+    <p class="tid-about">${TID_TYPES[type].about}</p>
     <div class="tid-bar">
       ${ZONE_GROUPS.map(([, , color], i) => `<span style="width:${pct[i]}%;background:${color}"></span>`).join('')}
     </div>
-    <div class="tid-bar-labels">
+    <div class="tid-rows">
       ${ZONE_GROUPS.map(([name, zones, color], i) => `
-        <div><span class="swatch-dot" style="background:${color}"></span>${name} <span>(${zones})</span><b>${round(pct[i], 1)}%</b></div>`).join('')}
+        <div class="tid-row-item">
+          <span class="swatch" style="border-top: 3px solid ${color}"></span>
+          <b>${name}</b>
+          <span class="tid-zones">${zones}</span>
+          <span class="tid-pct">${round(pct[i], 1)}%</span>
+        </div>`).join('')}
     </div>`
 }
 
-const tidTooltip = (label, result) =>
-  result
-    ? `${label}: ${result.type}${result.pi != null ? ` (PI ${fmtPI(result.pi)})` : ''}\n` +
-      `Easy ${round(result.pct[0])}% / Threshold ${round(result.pct[1])}% / Hard ${round(result.pct[2])}%\n` +
-      `${round(result.hours, 1)} hrs of zone data`
-    : `${label}: no zone data`
+// Daily training heatmap (same library as the Activities heatmap): each day colored by its type
+const TYPE_NAMES = Object.keys(TID_TYPES) // value 1..6 in the heatmap = index + 1
+let tidCals = [] // one heatmap per year shown
+let tidPeriod = null
 
-const tidCell = (list, label, minHours, cls) => {
-  const result = classify(sumZones(list))
-  const style = result ? `background:${TID_TYPES[result.type].color}` : ''
-  const faded = result && result.hours < minHours ? ' low' : ''
-  return `<span class="${cls}${result ? '' : ' empty'}${faded}" style="${style}" title="${esc(tidTooltip(label, result))}"></span>`
+// Biggest square that fits 12 months (about 53 week columns) inside a container
+const heatmapCellSize = (container, gutter, domainGutter) => {
+  const style = getComputedStyle(container)
+  const available = container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 40 // day labels
+  if (available <= 0) return 12
+  const size = Math.floor((available - 11 * domainGutter) / 53 - gutter)
+  return Math.max(10, Math.min(size, 24))
 }
 
-const renderTrainingCalendar = () => {
-  const zoneRides = rides.filter((r) => r.zones)
-  const years = [...new Set(zoneRides.map((r) => r.date.slice(0, 4)))].sort().reverse()
-  const cal = $('#tid-calendar')
+// All Time: one weekly heatmap (a row per year, a square per Mon-Sun week)
+const paintWeeklyHeatmap = () => {
+  const weeks = {}
+  rides.filter((r) => r.zones).forEach((r) => {
+    const w = weekStart(r.date)
+    weeks[w] = (weeks[w] || [0, 0, 0]).map((v, i) => v + r.zones[i])
+  })
+  const years = [...new Set(Object.keys(weeks).map((w) => w.slice(0, 4)))].sort().reverse()
+  const box = $('#tid-heatmap')
   if (!years.length) {
-    cal.innerHTML = '<p class="card-note">No power or heart rate zone data yet.</p>'
+    box.innerHTML = '<p class="card-note">No power or heart rate zone data yet.</p>'
     return
   }
-  const header = `<div class="tid-row tid-head"><span></span>${MONTHS.map((m) => `<span>${m}</span>`).join('')}</div>`
-  cal.innerHTML = header + years.map((year) => {
-    const months = MONTHS.map((m, i) => {
-      const key = `${year}-${String(i + 1).padStart(2, '0')}`
-      return tidCell(zoneRides.filter((r) => r.date.startsWith(key)), `${m} ${year}`, MIN_HOURS.month, 'tid-cell')
-    }).join('')
-    return `<div class="tid-row"><button type="button" class="tid-year" data-year="${year}">${year} ▸</button>${months}</div>
-            <div class="tid-weeks" data-weeks="${year}" hidden></div>`
+  // every Monday that falls in the year = one column
+  const mondaysOf = (year) => {
+    const out = []
+    for (let m = weekStart(`${year}-01-07`); m.startsWith(year); m = addDays(m, 7)) out.push(m)
+    return out
+  }
+  // month names placed over the week where each month starts (using the newest year as the guide)
+  const guide = mondaysOf(years[0])
+  const heads = MONTHS.map((name, i) => {
+    const col = guide.findIndex((m) => Number(m.slice(5, 7)) === i + 1)
+    return col === -1 ? '' : `<span style="grid-column:${col + 2} / span 4">${name}</span>`
   }).join('')
 
-  cal.querySelectorAll('.tid-year').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const year = btn.dataset.year
-      const row = cal.querySelector(`[data-weeks="${year}"]`)
-      if (!row.innerHTML) {
-        // every week (Mon-Sun) whose Monday falls in this year
-        let monday = weekStart(`${year}-01-07`)
-        const weeks = []
-        while (monday.startsWith(year)) {
-          const end = addDays(monday, 6)
-          const inWeek = zoneRides.filter((r) => r.date.slice(0, 10) >= monday && r.date.slice(0, 10) <= end)
-          weeks.push(tidCell(inWeek, `Week of ${fmtDate(monday)}`, MIN_HOURS.week, 'tid-week'))
-          monday = addDays(monday, 7)
-        }
-        row.innerHTML = weeks.join('')
-      }
-      row.hidden = !row.hidden
-      btn.textContent = `${year} ${row.hidden ? '▸' : '▾'}`
+  // each year is its own grid row, so 52- and 53-week years both line up from the left
+  const rows = years.map((year) => `<div class="tid-weekly"><span class="tid-wk-year">${year}</span>` + mondaysOf(year).map((monday) => {
+    const res = weeks[monday] ? classify(weeks[monday]) : null
+    const tip = res
+      ? `Week of ${fmtDate(monday)}: ${res.type}<br>Easy ${round(res.pct[0])}% / Threshold ${round(res.pct[1])}% / Hard ${round(res.pct[2])}%<br>${round(res.hours, 1)} hrs of zone data`
+      : `Week of ${fmtDate(monday)}: no zone data`
+    return `<span class="tid-wk${res ? '' : ' empty'}" style="${res ? `background:${TID_TYPES[res.type].color}` : ''}" data-tip="${esc(tip)}"></span>`
+  }).join('') + '</div>').join('')
+
+  box.innerHTML = `<div class="tid-weekly tid-weekly-head">${heads}</div>${rows}`
+}
+
+// Instant tooltip for the weekly squares, styled like cal-heatmap's daily one
+const weekTip = document.createElement('div')
+weekTip.id = 'tid-week-tooltip'
+document.body.appendChild(weekTip)
+document.addEventListener('mouseover', (e) => {
+  const square = e.target.closest?.('.tid-wk')
+  if (!square) return weekTip.classList.remove('show')
+  weekTip.innerHTML = square.dataset.tip
+  const r = square.getBoundingClientRect()
+  weekTip.style.left = `${r.left + r.width / 2 + window.scrollX}px`
+  weekTip.style.top = `${r.top + window.scrollY - 8}px`
+  weekTip.classList.add('show')
+})
+
+const paintTrainingHeatmap = async (period) => {
+  tidPeriod = period
+  await Promise.all(tidCals.map((c) => c.destroy()))
+  tidCals = []
+  const box = $('#tid-heatmap')
+  box.classList.toggle('weekly', period.label === 'All Time')
+
+  if (period.label === 'All Time') {
+    paintWeeklyHeatmap()
+  } else {
+    // a single year: daily heatmap, each day colored by that day's training type
+    const days = {}
+    rides.filter((r) => r.zones && r.date.startsWith(period.label)).forEach((r) => {
+      const day = r.date.slice(0, 10)
+      days[day] = (days[day] || [0, 0, 0]).map((v, i) => v + r.zones[i])
     })
-  })
+    const info = {}
+    Object.entries(days).forEach(([day, z]) => (info[day] = classify(z)))
+    const source = Object.entries(info).map(([day, res]) => ({ date: `${day}T12:00:00`, type: TYPE_NAMES.indexOf(res.type) + 1 }))
+
+    const gutter = 3
+    const domainGutter = 10
+    const cell = heatmapCellSize($('.tid-cal'), gutter, domainGutter)
+    box.innerHTML = '<div id="tid-hm-year"></div>'
+    const cal = new CalHeatmap()
+    tidCals.push(cal)
+    cal.paint(
+      {
+        itemSelector: '#tid-hm-year',
+        data: { source, x: 'date', y: 'type', groupY: 'max' },
+        date: { start: new Date(Number(period.label), 0, 1) },
+        range: 12,
+        domain: { type: 'month', gutter: domainGutter, label: { text: 'MMM', textAlign: 'start', position: 'top' } },
+        subDomain: { type: 'ghDay', width: cell, height: cell, gutter, radius: Math.round(cell / 5) },
+        scale: {
+          color: {
+            type: 'ordinal',
+            domain: TYPE_NAMES.map((_, n) => n + 1),
+            range: TYPE_NAMES.map((name) => TID_TYPES[name].color),
+          },
+        },
+      },
+      [
+        [Tooltip, {
+          text: (date, value, dayjsDate) => {
+            const res = info[dayjsDate.format('YYYY-MM-DD')]
+            if (!res) return `${dayjsDate.format('LL')}: no zone data`
+            return `${dayjsDate.format('LL')}: ${res.type}<br>` +
+              `Easy ${round(res.pct[0])}% / Threshold ${round(res.pct[1])}% / Hard ${round(res.pct[2])}%<br>` +
+              `${round(res.hours, 1)} hrs of zone data`
+          },
+        }],
+        [CalendarLabel, {
+          position: 'left',
+          key: 'left',
+          text: () => ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'],
+          textAlign: 'end',
+          width: 30,
+          padding: [25, 5, 0, 0],
+        }],
+      ]
+    )
+  }
 
   $('#tid-legend').innerHTML = Object.entries(TID_TYPES).map(([name, { color, about }]) => `
-    <div><span class="swatch-dot" style="background:${color}"></span><b>${name}</b><span>${about}</span></div>`).join('')
+    <div class="tid-chip" title="${esc(about)}"><span class="swatch-dot" style="background:${color}"></span>${name}</div>`).join('')
 }
 
 const initTraining = () => {
@@ -435,10 +533,10 @@ const initTraining = () => {
     const list = rides.filter(period.test)
     showTrainingResult(list)
     drawFitness(list)
+    paintTrainingHeatmap(period)
   }
-  makeDropdown($('#training-picker'), periods, show)
+  makeChips($('#training-picker'), periods, show)
   show(periods[0])
-  renderTrainingCalendar()
 }
 
 
@@ -468,7 +566,7 @@ const drawFitness = (list) => {
     datasets: [
       line('Fitness', 'rgb(217, 249, 67, 1)', shown.map(([, r]) => round(r.ctl, 1))),
       line('Fatigue', 'rgb(238, 22, 22)', shown.map(([, r]) => round(r.atl, 1))),
-      line('Form', 'rgb(3, 73, 64)', shown.map(([, r]) => round(r.ctl - r.atl, 1)), { borderDash: [5, 4] }),
+      line('Form', '#0d4752', shown.map(([, r]) => round(r.ctl - r.atl, 1)), { borderDash: [5, 4] }),
     ],
   }
 
@@ -492,38 +590,101 @@ const drawFitness = (list) => {
 
 
 //////// HEATMAP ////////
-const paintHeatmap = (list) => {
-  const start = new Date()
-  start.setMonth(start.getMonth() - 5) // 6 month window ending this month
-  start.setDate(1)
+// Ride time per day, GitHub style. Lime to slate: one domain stop (minutes) per color, longer rides cap at the darkest.
+const HM_COLORS = ['#eef7c8', '#d9f943', '#8bb503', '#363837']
+const HM_MINUTES = [0, 40, 80, 150]
+let hmCal = null
+let hmPeriod = null
 
-  new CalHeatmap().paint(
+const paintHeatmap = async (period) => {
+  hmPeriod = period
+  // Last 12 Months = rolling year ending this month; a year = Jan to Dec of that year
+  let start
+  if (period.label === 'Last 12 Months') {
+    start = new Date()
+    start.setMonth(start.getMonth() - 11)
+    start.setDate(1)
+  } else {
+    start = new Date(Number(period.label), 0, 1)
+  }
+
+  const gutter = 3
+  const domainGutter = 10
+  const cell = heatmapCellSize($('#heatmap-container'), gutter, domainGutter)
+
+  if (hmCal) await hmCal.destroy()
+  hmCal = new CalHeatmap()
+  hmCal.paint(
     {
       data: {
-        source: list.map((r) => ({ date: r.date, time: Math.floor(r.movingTime / 60) })),
+        source: rides.map((r) => ({ date: r.date, time: Math.floor(r.movingTime / 60) })),
         x: 'date',
         y: 'time',
         groupY: 'sum',
       },
       date: { start },
-      domain: { type: 'month', gutter: 20 },
-      subDomain: { type: 'ghDay', height: 20, width: 20 },
-      range: 6,
-      scale: { color: { scheme: 'PuBuGn', type: 'linear', domain: [0, 80] } },
+      range: 12,
+      domain: { type: 'month', gutter: domainGutter, label: { text: 'MMM', textAlign: 'start', position: 'top' } },
+      subDomain: { type: 'ghDay', width: cell, height: cell, gutter, radius: Math.round(cell / 5) },
+      scale: { color: { type: 'linear', range: HM_COLORS, domain: HM_MINUTES, clamp: true } },
     },
     [
-      [Tooltip, { text: (date, time, dayDate) => `${time ? time + ' minutes' : 'No data'} on ${dayDate.format('LL')}` }],
-      [Legend, { tickSize: 0, width: 120, itemSelector: '#heatmap-legend', label: 'Ride Time (minutes)' }],
+      [Tooltip, { text: (date, time, dayDate) => `${time ? time + ' minutes' : 'No rides'} on ${dayDate.format('LL')}` }],
       [CalendarLabel, {
         position: 'left',
         key: 'left',
-        text: () => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        text: () => ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'],
         textAlign: 'end',
         width: 30,
-        padding: [0, 5, 0, 0],
+        padding: [25, 5, 0, 0],
       }],
     ]
   )
+
+  // GitHub-style legend: the four colors with their minute stops
+  $('#heatmap-legend').innerHTML = `<span>Ride time</span>` +
+    HM_COLORS.map((c, i) => `<span class="hm-swatch" style="background:${c}"></span><span>${HM_MINUTES[i]}${i === HM_COLORS.length - 1 ? '+' : ''}</span>`).join('') +
+    `<span>min</span>`
+}
+
+// Stepper: [Last 12 Months] [‹] [year] [›]. ‹ goes back a year, › goes forward (past the newest year
+// it lands back on Last 12 Months). Clicking the year itself picks that year.
+const makeYearStepper = (container, years, onPick) => {
+  let mode = 'last' // 'last' or 'year'
+  let i = 0 // index into years, 0 = newest
+  container.innerHTML = `
+    <button type="button" class="chip" data-role="last">Last 12 Months</button>
+    <button type="button" class="chip chip-arrow" data-role="older" aria-label="Previous year">‹</button>
+    <button type="button" class="chip chip-year" data-role="year"></button>
+    <button type="button" class="chip chip-arrow" data-role="newer" aria-label="Next year">›</button>`
+  const [lastBtn, olderBtn, yearBtn, newerBtn] = container.querySelectorAll('button')
+
+  const update = () => {
+    lastBtn.classList.toggle('active', mode === 'last')
+    yearBtn.classList.toggle('active', mode === 'year')
+    yearBtn.textContent = years[i]
+    olderBtn.disabled = mode === 'year' && i === years.length - 1
+    newerBtn.disabled = mode === 'last'
+    onPick({ label: mode === 'last' ? 'Last 12 Months' : years[i] })
+  }
+  lastBtn.addEventListener('click', () => { mode = 'last'; i = 0; update() }) // reset so ‹ starts at the newest year
+  yearBtn.addEventListener('click', () => { mode = 'year'; update() })
+  olderBtn.addEventListener('click', () => {
+    if (mode === 'year') i = Math.min(i + 1, years.length - 1)
+    mode = 'year' // from Last 12 Months, ‹ starts at the newest year
+    update()
+  })
+  newerBtn.addEventListener('click', () => {
+    if (i === 0) mode = 'last'
+    else i -= 1
+    update()
+  })
+  update()
+}
+
+const initActivitiesHeatmap = () => {
+  const years = [...new Set(rides.map((r) => r.date.slice(0, 4)))].sort().reverse()
+  makeYearStepper($('#hm-picker'), years, paintHeatmap)
 }
 
 
@@ -639,6 +800,17 @@ navList.querySelectorAll('a').forEach((link) => {
   })
 })
 navList.addEventListener('mouseleave', () => navList.classList.remove('hovering'))
+
+
+//////// RESIZE: refit the heatmaps ////////
+let resizeTimer
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer)
+  resizeTimer = setTimeout(() => {
+    if (tidPeriod && !views.training.hidden) paintTrainingHeatmap(tidPeriod)
+    if (hmPeriod && !views.activities.hidden) paintHeatmap(hmPeriod)
+  }, 250)
+})
 
 
 //////// STICKY NAV ////////

@@ -12,7 +12,6 @@
     <link rel="stylesheet" href="https://unpkg.com/cal-heatmap/dist/cal-heatmap.css">
     <script src="https://unpkg.com/@popperjs/core@2"></script>
     <script src="https://unpkg.com/cal-heatmap/dist/plugins/Tooltip.min.js"></script>
-    <script src="https://unpkg.com/cal-heatmap/dist/plugins/Legend.min.js"></script>
     <script src="https://unpkg.com/cal-heatmap/dist/plugins/CalendarLabel.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -65,7 +64,7 @@
                     <table id="records" class="pr-table"></table>
                 </div>
                 <div id="yoy-container" class="card">
-                    <p class="card-title">Year over Year</p>
+                    <p class="card-title">Miles</p>
                     <div class="chart-wrap"><canvas id="yoy-chart"></canvas></div>
                     <div id="yoy-legend" class="yoy-legend"></div>
                 </div>
@@ -75,12 +74,13 @@
         <!-- ACTIVITIES PAGE -->
         <section id="activities-view" class="main-page view" hidden>
             <div class="page-content">
-                <div id="heatmap-container">
+                <div id="heatmap-container" class="card">
                     <div class="heatmap-header">
                         <p id="hm-title">Ride Activity Heatmap</p>
                     </div>
+                    <div id="hm-picker" class="chip-row"></div>
                     <div id="cal-heatmap"></div>
-                    <div id="heatmap-legend"></div>
+                    <div id="heatmap-legend" class="hm-legend"></div>
                 </div>
                 <div id="activity-container">
                     <div class="activity-header">
@@ -94,27 +94,23 @@
         <!-- TRAINING PAGE -->
         <section id="training-view" class="main-page view" hidden>
             <div class="page-content">
-                <div class="rider-stats" id="training-picker">
-                    <button class="dropbtn">All Time</button>
-                    <div class="dropdown-content"></div>
-                </div>
+                <div id="training-picker" class="chip-row"></div>
 
-                <div id="tid-container" class="card">
-                    <p class="card-title">Training Distribution</p>
-                    <div id="tid-result"></div>
+                <div id="tid-calendar-container" class="card">
+                    <div class="tid-layout">
+                        <div id="tid-result" class="tid-panel"></div>
+                        <div class="tid-cal">
+                            <p class="card-title">Training</p>
+                            <div id="tid-heatmap"></div>
+                            <div id="tid-legend" class="tid-legend"></div>
+                        </div>
+                    </div>
                 </div>
 
                 <div id="fitness-container" class="card">
                     <p class="card-title">Fitness &amp; Form</p>
                     <div class="chart-wrap"><canvas id="fitness-chart"></canvas></div>
                     <p id="fitness-note" class="card-note"></p>
-                </div>
-
-                <div id="tid-calendar-container" class="card">
-                    <p class="card-title">Training Calendar</p>
-                    <div id="tid-calendar"></div>
-                    <p class="card-note">Click a year to see its weeks. Faded = too little zone data to trust the label.</p>
-                    <div id="tid-legend" class="tid-legend"></div>
                 </div>
             </div>
         </section>

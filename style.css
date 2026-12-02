@@ -342,6 +342,7 @@ a:hover {
     padding: 5px 20px 5px 20px;
     font-size: 16px;
     border: 1px solid rgba(110, 130, 122, 0.77);
+    border-radius: 12px;
     cursor: pointer;
     width: auto;
     font-family: 'Roboto Mono', monospace;
@@ -372,6 +373,8 @@ a:hover {
     display: none;
     position: absolute;
     background-color: rgb(217, 249, 67, 1);
+    margin-top: 2px;
+    border-radius: 12px;
     min-width: 160px;
     overflow: auto;
     box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
@@ -379,10 +382,10 @@ a:hover {
   }
   
   .dropdown-content a {
-    color: rgb(46,56,65);
+    color:rgb(238, 22, 22);
     padding: 12px 16px;
     text-decoration: none;
-    display: block
+    display: block;
   }
   
  .rider-stats a:hover {background-color: rgb(226, 222, 233);}
@@ -447,6 +450,7 @@ a:hover {
 
 #activity-container {
     padding: 60px 10px 60px 10px;
+    border-radius: 16px;
     background-color:rgb(226, 222, 233);
     box-shadow: 2px 2px 10px rgb(110,130,122, 0.48);
     margin-top: 60px;
@@ -495,6 +499,7 @@ tbody {
 /* ---------- fitness chart card ---------- */
 .card {
     padding: 40px 20px;
+    border-radius: 16px;
     background-color: rgb(226, 222, 233);
     box-shadow: 2px 2px 10px rgba(110, 130, 122, 0.48);
 }
@@ -548,7 +553,6 @@ tbody {
 }
 
 .card a {
-    padding: 0;
     color: rgb(46,56,65);
     text-decoration: underline;
 }
@@ -579,6 +583,26 @@ tbody {
     padding: 10px 8px;
     border-bottom: 1px solid rgba(110, 130, 122, 0.77);
     vertical-align: top;
+}
+
+/* the ride column: name + date are one block, so the whole thing highlights and is clickable.
+   (border-radius doesn't work on cells in a collapsed table, so it goes on this block instead) */
+.pr-table .pr-ride {
+    display: block;
+    margin: -6px -8px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    text-decoration: none;
+}
+
+.pr-table .pr-ride:hover {
+    background-color: rgba(46, 56, 53, 0.171);
+}
+
+.pr-table .pr-ride .pr-name {
+    color: rgb(46,56,65);
+    font-size: inherit;
+    text-decoration: underline;
 }
 
 .pr-table .pr-value {
@@ -658,65 +682,200 @@ tbody {
     opacity: 0.35;
 }
 
-/* ---------- training page ---------- */
+/* ---------- activities heatmap (GitHub style, matches the Training heatmaps) ---------- */
+#heatmap-container .chip-row {
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+/* year stepper arrows */
+.chip-arrow {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.chip.chip-arrow:disabled {
+    opacity: 0.3;
+    cursor: default;
+    background: transparent;
+}
+
+.chip-year {
+    min-width: 80px;
+}
+
+#cal-heatmap {
+    display: flex;
+    justify-content: center;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+#cal-heatmap .ch-subdomain-bg {
+    fill: rgba(46, 56, 65, 0.08);
+}
+
+#cal-heatmap text {
+    fill: rgb(110,130,122);
+    font-family: 'Roboto Mono', monospace;
+    font-size: 11px;
+}
+
+.hm-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 14px;
+    font-size: 11px;
+    color: rgb(110,130,122);
+}
+
+.hm-legend span:first-child {
+    margin-right: 6px;
+}
+
+.hm-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    margin-left: 6px;
+}
+
+/* ---------- training page (Race day theme: dark slate cards, lime / gold / red / neon pink) ---------- */
 #training-view .page-content {
     padding-top: 0;
 }
 
-#training-picker {
+/* year chips */
+.chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-bottom: 30px;
 }
 
-.tid-headline {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 16px;
-    flex-wrap: wrap;
+.chip {
+    padding: 6px 16px;
+    border: 1.5px solid rgb(46,56,65);
+    border-radius: 999px;
+    background: transparent;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 13px;
+    color: rgb(46,56,65);
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
 }
 
-.tid-type {
-    font-size: 34px;
-    font-weight: bold;
+.chip:hover {
+    background-color: rgb(238, 22, 22);
 }
 
-.tid-pi {
-    color: rgb(110,130,122);
+.chip.active {
+    background-color: rgb(238, 22, 22);
+    color: rgb(217, 249, 67);
+}
+
+/* dark slate cards */
+.dark-card {
+    background-color: rgba(72, 79, 85, 0.637);
+    border-radius: 16px;
+    color: #c9d1d6;
+}
+
+.dark-card .card-title {
+    color: #9fb0bb;
     font-size: 14px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.dark-card .card-note {
+    color: #9fb0bb;
+}
+
+/* combined card: distribution panel on the left, heatmap centered in the rest */
+.tid-layout {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+}
+
+.tid-panel {
+    flex: 0 0 260px;
+}
+
+.tid-cal {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* distribution panel */
+.tid-type {
+    font-size: 30px;
+    font-weight: bold;
+    font-style: italic;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.tid-meta {
+    margin: 2px 0 0 0;
+    font-size: 12px;
+    color: rgb(110,130,122);
 }
 
 .tid-about {
-    text-align: center;
-    color: rgb(46,56,65);
-    font-size: 13px;
-    margin: 8px 0 24px 0;
-}
-
-.tid-bar {
-    display: flex;
-    height: 26px;
-    border-radius: 6px;
-    overflow: hidden;
-    margin: 0 10px;
-}
-
-.tid-bar-labels {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    margin: 14px 10px 0 10px;
+    margin: 10px 0 16px 0;
     font-size: 12px;
     color: rgb(46,56,65);
 }
 
-.tid-bar-labels span {
+.tid-bar {
+    display: flex;
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    gap: 3px;
+}
+
+.tid-bar span:first-child { border-radius: 999px 0 0 999px; }
+.tid-bar span:last-child { border-radius: 0 999px 999px 0; }
+
+/* zone rows, styled like the Year over Year legend */
+.tid-rows {
+    margin-top: 12px;
+}
+
+.tid-row-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 4px;
+    border-bottom: 1px solid rgba(110, 130, 122, 0.3);
+    font-size: 12px;
+    color: rgb(46,56,65);
+}
+
+.tid-row-item .swatch {
+    flex: none;
+    width: 22px;
+}
+
+.tid-row-item .tid-zones {
     color: rgb(110,130,122);
 }
 
-.tid-bar-labels b {
-    display: block;
-    font-size: 18px;
-    margin-top: 4px;
+.tid-row-item .tid-pct {
+    margin-left: auto;
+    font-weight: bold;
 }
 
 .swatch-dot {
@@ -727,98 +886,132 @@ tbody {
     margin-right: 6px;
 }
 
-/* calendar: one row per year, 12 month cells */
-.tid-row {
-    display: grid;
-    grid-template-columns: 70px repeat(12, 1fr);
-    gap: 4px;
-    align-items: center;
-    margin-bottom: 4px;
+/* daily training heatmap (light card) */
+#tid-heatmap {
+    max-width: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
 }
 
-.tid-head span {
-    text-align: center;
+/* years share one left edge (the Activities heatmap's .ch-container rule would center each row on its own) */
+#tid-heatmap .ch-container {
+    margin: 0;
+}
+
+/* All Time: weekly heatmap (row per year, square per week). Columns stretch to fill the space. */
+#tid-heatmap.weekly {
+    width: 100%;
+    max-width: 1900px; /* lets week squares grow to about 32px on wide screens */
+}
+
+.tid-weekly {
+    display: grid;
+    grid-template-columns: 44px repeat(53, minmax(6px, 1fr)); /* never smaller than 6px; scrolls on phones */
+    gap: 3px;
+    align-items: center;
+}
+
+.tid-weekly + .tid-weekly {
+    margin-top: 3px;
+}
+
+.tid-weekly-head {
+    margin-bottom: 3px;
     font-size: 11px;
     color: rgb(110,130,122);
 }
 
-.tid-year {
-    border: none;
-    background: none;
-    padding: 0;
-    font-family: 'Roboto Mono', monospace;
-    font-size: 13px;
+.tid-wk-year {
+    font-size: 12px;
     font-weight: bold;
     color: rgb(46,56,65);
-    text-align: left;
-    cursor: pointer;
 }
 
-.tid-cell,
-.tid-week {
-    display: block;
-    border-radius: 4px;
+.tid-wk {
+    aspect-ratio: 1;
+    border-radius: 22%;
     cursor: default;
 }
 
-.tid-cell {
-    height: 28px;
+.tid-wk.empty {
+    background-color: rgba(46, 56, 65, 0.08);
 }
 
-.tid-weeks {
-    display: grid;
-    grid-template-columns: repeat(53, 1fr);
-    gap: 2px;
-    margin: 0 0 10px 74px;
+#tid-heatmap .ch-subdomain-bg {
+    fill: rgba(46, 56, 65, 0.08);
 }
 
-.tid-weeks[hidden] {
-    display: none;
-}
-
-.tid-week {
-    height: 16px;
-    border-radius: 2px;
-}
-
-.tid-cell.empty,
-.tid-week.empty {
-    background: transparent;
-    outline: 1px dashed rgba(110, 130, 122, 0.4);
-    outline-offset: -1px;
-}
-
-.tid-cell.low,
-.tid-week.low {
-    opacity: 0.35;
-}
-
-.tid-legend {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 8px 24px;
-    margin-top: 20px;
-    font-size: 12px;
-    color: rgb(46,56,65);
-}
-
-.tid-legend span:last-child {
-    display: block;
-    margin-left: 16px;
-    color: rgb(110,130,122);
+#tid-heatmap text {
+    fill: rgb(110,130,122);
+    font-family: 'Roboto Mono', monospace;
     font-size: 11px;
 }
 
-@media only screen and (max-width: 800px) {
-    .tid-row {
-        grid-template-columns: 50px repeat(12, 1fr);
-        gap: 2px;
+/* legend chips */
+.tid-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.tid-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background-color: rgba(46, 56, 65, 0.08);
+    font-size: 12px;
+    color: rgb(46,56,65);
+    cursor: default;
+}
+
+/* stack the panel above the heatmap when there isn't room for both side by side */
+@media only screen and (max-width: 1100px) {
+    .tid-layout {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 24px;
     }
-    .tid-weeks {
-        margin-left: 52px;
-        gap: 1px;
+    .tid-panel {
+        flex: none;
     }
-    .tid-bar-labels b {
-        font-size: 14px;
+    .tid-type {
+        font-size: 24px;
     }
+}
+
+/* instant tooltip for the weekly heatmap (matches cal-heatmap's #ch-tooltip) */
+#tid-week-tooltip {
+    position: absolute;
+    z-index: 10;
+    display: none;
+    transform: translate(-50%, -100%);
+    padding: 5px 10px;
+    border-radius: 2px;
+    background: #222;
+    box-shadow: 2px 2px 2px rgba(0, 0, 0, 0.2);
+    color: #bbb;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+#tid-week-tooltip.show {
+    display: block;
+}
+
+#tid-week-tooltip::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -4px;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    background: inherit;
+    transform: rotate(45deg);
 }

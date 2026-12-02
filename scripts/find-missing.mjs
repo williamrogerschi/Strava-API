@@ -1,5 +1,7 @@
-// One-off: compare a Strava archive against Intervals.icu and copy the rides Intervals.icu
-// is missing into ./missing/ (unzipped, ready to upload).
+// Compare a Strava archive against Intervals.icu:
+//  1. copies rides Intervals.icu is missing into ./missing/ (unzipped, ready to upload)
+//  2. finds rides whose moving time got inflated in Intervals.icu (old phone GPS drift counted as
+//     riding) and writes Strava's moving time for them to netlify/functions/moving-time-fixes.json
 //
 // Usage (from the repo root, with INTERVALS_API_KEY in .env):
 //   node scripts/find-missing.mjs "C:\path\to\unzipped\strava_archive"
@@ -59,6 +61,7 @@ const stravaRides = csv
     type: r['Activity Type'],
     meters: parseFloat(String(r['Distance']).replace(/,/g, '')) * 1000, // export is in km
     file: r['Filename'],
+    movingSec: parseFloat(r['Moving Time']) || null,
   }))
 
 // --- Intervals.icu side ---
@@ -70,10 +73,11 @@ const res = await fetch(`https://intervals.icu/api/v1/athlete/0/activities?oldes
 if (!res.ok) throw new Error(`Intervals.icu returned ${res.status}`)
 const icu = (await res.json())
   .filter((a) => a.distance != null) // Strava stubs have no data, so they count as missing
-  .map((a) => ({ date: Date.parse(a.start_date_local + 'Z'), meters: a.distance, used: false }))
+  .map((a) => ({ id: a.id, date: Date.parse(a.start_date_local + 'Z'), meters: a.distance, movingSec: a.moving_time, used: false }))
 
 // --- Match: same ride if start is within 14h (local vs UTC) and distance within 3% / 300m ---
 const missing = []
+const timeFixes = []
 for (const ride of stravaRides) {
   const candidates = icu.filter(
     (a) => !a.used &&
@@ -81,7 +85,12 @@ for (const ride of stravaRides) {
       Math.abs(a.meters - ride.meters) <= Math.max(300, ride.meters * 0.03)
   )
   if (candidates.length) {
-    candidates.sort((a, b) => Math.abs(a.date - ride.date) - Math.abs(b.date - ride.date))[0].used = true
+    const match = candidates.sort((a, b) => Math.abs(a.date - ride.date) - Math.abs(b.date - ride.date))[0]
+    match.used = true
+    // Inflated moving time: Intervals.icu says 1.5x+ longer than Strava AND by 15+ minutes
+    if (ride.movingSec && match.movingSec > ride.movingSec * 1.5 && match.movingSec - ride.movingSec > 900) {
+      timeFixes.push({ id: match.id, label: ride.label, name: ride.name, icuMin: match.movingSec / 60, stravaSec: ride.movingSec })
+    }
   } else missing.push(ride)
 }
 
@@ -89,6 +98,7 @@ for (const ride of stravaRides) {
 // Outdoor rides go into batch-01, batch-02... (100 files each). Zwift rides go into zwift/.
 const outDir = path.resolve('missing')
 fs.rmSync(outDir, { recursive: true, force: true }) // start clean on every run
+fs.mkdirSync(outDir, { recursive: true })
 const noFile = []
 const folderCounts = {}
 let outdoorCount = 0
@@ -122,3 +132,10 @@ fs.writeFileSync(
   'date,name,type,miles,file\n' +
     missing.map((r) => [r.label, r.name, r.type, (r.meters / 1609.34).toFixed(1), r.file].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
 )
+
+// --- Moving-time fixes, read by netlify/functions/rides.mjs ---
+const fixesPath = path.resolve('netlify/functions/moving-time-fixes.json')
+fs.writeFileSync(fixesPath, JSON.stringify(Object.fromEntries(timeFixes.map((f) => [f.id, f.stravaSec])), null, 2) + '\n')
+console.log(`\n${timeFixes.length} rides with inflated moving time in Intervals.icu (fixes saved to ${fixesPath}):`)
+timeFixes.forEach((f) =>
+  console.log(`  ${f.label}  ${f.name}  Intervals.icu ${Math.round(f.icuMin)} min -> Strava ${Math.round(f.stravaSec / 60)} min`))

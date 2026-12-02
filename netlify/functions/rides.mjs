@@ -1,6 +1,8 @@
 // Pulls profile + ride history from Intervals.icu and returns one trimmed JSON payload.
 // The API key lives in a Netlify env var (INTERVALS_API_KEY), so it never reaches the browser.
 
+import movingTimeFixes from './moving-time-fixes.json' with { type: 'json' }
+
 const BASE = 'https://intervals.icu/api/v1/athlete/0' // 0 = whoever owns the API key
 const IS_RIDE = /Ride$/ // Ride, VirtualRide, GravelRide, MountainBikeRide, EBikeRide
 // Outdoor rides before this date were in Chicago (flat), mostly phone GPS that inflates climbing.
@@ -102,14 +104,18 @@ export default async (req) => {
   // Activities with no distance are stubs (e.g. Strava-synced ones Intervals.icu can't hand out)
   const rides = activities
     .filter((a) => IS_RIDE.test(a.type || '') && a.distance != null)
-    .map((a) => ({
+    .map((a) => {
+      // Some old phone rides kept recording after the ride (GPS drift counted as moving).
+      // scripts/find-missing.mjs saves Strava's moving time for those; use it instead.
+      const fixedTime = movingTimeFixes[a.id]
+      return {
       id: a.id, // for linking to the ride on intervals.icu
       date: a.start_date_local,
       name: a.name,
       distance: a.distance, // meters
-      movingTime: a.moving_time, // seconds
+      movingTime: fixedTime ?? a.moving_time, // seconds
       elevation: elevationFor(a), // meters
-      avgSpeed: a.average_speed, // m/s
+      avgSpeed: fixedTime ? a.distance / fixedTime : a.average_speed, // m/s
       avgWatts: a.icu_average_watts ?? a.average_watts ?? null,
       np: a.icu_weighted_avg_watts ?? null,
       avgHr: a.average_heartrate ?? null,
@@ -118,7 +124,8 @@ export default async (req) => {
       ctl: a.icu_ctl ?? null, // fitness
       atl: a.icu_atl ?? null, // fatigue
       zones: threeZones(a).z, // [easy, threshold, hard] seconds, or null
-    }))
+      }
+    })
     .sort((a, b) => b.date.localeCompare(a.date))
 
   const skipped = activities.filter((a) => IS_RIDE.test(a.type || '') && a.distance == null).length
