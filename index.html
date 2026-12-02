@@ -14,87 +14,87 @@
     <script src="https://unpkg.com/cal-heatmap/dist/plugins/Tooltip.min.js"></script>
     <script src="https://unpkg.com/cal-heatmap/dist/plugins/Legend.min.js"></script>
     <script src="https://unpkg.com/cal-heatmap/dist/plugins/CalendarLabel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,200;0,300;0,600;1,200&display=swap" rel="stylesheet">
-    
 </head>
 
 <body>
-
-
 
     <header id="header-img"></header>
 
     <div id="navbar">
         <ul class="nav-bar">
-         <a href="#header-img">Dashboard</a>
-         <a href ="#about-me-container">Achievements</a>
-         <a href="#heatmap-container">Heatmap</a>
-         <a href ="#activity-container">Activities</a>
+            <a href="#stats" data-view="stats">Stats</a>
+            <a href="#activities" data-view="activities">Activities</a>
         </ul>
-     </div>
+    </div>
 
-     <div id="loading">Getting data...
-        <img id="gif" src="./assets/ZKZg.gif">
-     </div>
+    <div id="loading">Getting data...
+        <img id="gif" src="./Assets/ZKZg.gif">
+    </div>
 
-     <main class="main-page">
+    <main>
 
-
-        <div class="profile-container">
-            <div id="profile-img"></div>
+        <!-- STATS PAGE -->
+        <section id="stats-view" class="main-page view">
+            <div class="profile-container">
+                <div id="profile-img"></div>
                 <div id="profile-name"></div>
-                    <div id="about-me-container">
-                        <ul class="about-me">
+                <div id="about-me-container">
+                    <ul class="about-me">
                         <li id="about-city"></li>
-                        </ul>
-                    </div>
-            <div id="stat-icons">
-                <div class="rider-stats">
-                    <button onclick="statsDD()" class="dropbtn">All Time</button>
-                        <div id="myDropdown" class="dropdown-content">
-                            <a id="all-time" href="#alltime">All Time</a>
-                            <a id="ytd" href="#ytd">Year to Date</a>
-                            <a id="l4w" href="#l4w">Last 4 Weeks</a>
-                        </div>
+                    </ul>
                 </div>
-                <div class="mtn-stats">
-                    <div id="mtn-icon-box">
-                        <img id="mtn-img" src="./assets/mountain1.png">
+                <div id="stat-icons">
+                    <div class="rider-stats">
+                        <button onclick="statsDD()" class="dropbtn">All Time</button>
+                        <div id="myDropdown" class="dropdown-content"></div>
                     </div>
-                        <p id="max-elev"></p>
+                    <div id="stat-list"></div>
+                    <p class="stat-section">Consistency <span>(all time)</span></p>
+                    <div id="consistency-list"></div>
                 </div>
-                <div class="ruler-stats">
-                    <div id="ruler-icon-box">
-                        <img id="ruler-img" src="./assets/road.png">
-                    </div>
-                        <p id="max-distance"></p>
-                </div>
-                <div class="speed-stats">
-                    <div id="speed-icon-box">
-                        <img id="speed-img" src="./assets/fast-time.png">
-                    </div>
-                        <p id="max-rides"></p>
-                    </div>
             </div>
-        </div>
 
-        <div class="page-content">
+            <div class="page-content">
+                <div id="records-container" class="card">
+                    <p class="card-title">Personal Records</p>
+                    <table id="records" class="pr-table"></table>
+                </div>
+                <div id="fitness-container" class="card">
+                    <p class="card-title">Fitness &amp; Form</p>
+                    <div class="chart-wrap"><canvas id="fitness-chart"></canvas></div>
+                    <p id="fitness-note" class="card-note"></p>
+                </div>
+                <div id="yoy-container" class="card">
+                    <p class="card-title">Year over Year</p>
+                    <div class="chart-wrap"><canvas id="yoy-chart"></canvas></div>
+                    <p class="card-note">Running total of miles through each year. Click a year in the legend to hide or show it.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ACTIVITIES PAGE -->
+        <section id="activities-view" class="main-page view" hidden>
+            <div class="page-content">
                 <div id="heatmap-container">
                     <div class="heatmap-header">
                         <p id="hm-title">Ride Activity Heatmap</p>
                     </div>
-                        <div id="cal-heatmap"></div>
-                            <div id="heatmap-legend"></div>
+                    <div id="cal-heatmap"></div>
+                    <div id="heatmap-legend"></div>
                 </div>
-                 <div id="activity-container">
+                <div id="activity-container">
                     <div class="activity-header">
                         <p id="act-title">Activities</p>
                     </div>
-                    <table id="rides"></table>
+                    <div class="table-wrap"><table id="rides"></table></div>
                 </div>
-        </div>
+            </div>
+        </section>
+
     </main>
 
 </body>

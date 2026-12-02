@@ -47,3 +47,12 @@ Once I have my HTML in order, along with some key data points - I will then have
 With the page starting to come together, I can look at my JS and try to refine the code to my liking (arrow functions/ternary operators, etc.)
 
 With most of the page data all together, I will then focus lastly on my CSS. Possibly play around with responsive CSS, while making sure my webpage is mobile first.
+## Data source (updated Dec 2026)
+
+Strava moved its API behind a paid subscription in mid-2026, so the site now pulls from [Intervals.icu](https://intervals.icu) instead. A Netlify function (`netlify/functions/rides.mjs`) calls the Intervals.icu API server-side and serves trimmed JSON at `/api/rides`, so the API key never reaches the browser.
+
+### Setup
+
+1. Get your API key from Intervals.icu → Settings → Developer Settings.
+2. Local: create a `.env` file with `INTERVALS_API_KEY=your_key`, then run `npx netlify dev`.
+3. Netlify: add `INTERVALS_API_KEY` under Site configuration → Environment variables.

@@ -14,10 +14,10 @@ body {
 }
 
 #header-img {
-    background-image: url('./assets/stravaapi_image_mtn.jpeg');
+    background-image: url('./Assets/dune.jpeg');
     background-size: cover;
-    background-position: 50% 55%;
-    height: 35vh;
+    background-position: 60% 52%;
+    height: 50vh;
     width: 100%;
     overflow: hidden;
     margin: 0;
@@ -361,125 +361,34 @@ a:hover {
     border-bottom: 1px solid rgba(110, 130, 122, 0.77);
 }
 
-.mtn-stats {
+.stat-row {
     display: flex;
     align-items: center;
-    flex-direction: row;
-    padding-top: 10px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid rgba(110, 130, 122, 0.77);
-    border-width: auto;
-}
-
-#mtn-icon-box {
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-    height: auto;
-    width: 20%;
-}
-
-#mtn-img {
-    height: 80%;
-    width: 80%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-@media only screen and (max-width: 800px) {
-    #mtn-img {
-    height: 40%;
-    width: 40%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    }
-}
-
-.ruler-stats {
-    display: flex;
-    align-items: center;
-    flex-direction: row;
-    padding-top: 10px;
-    padding-bottom: 10px;
+    width: 100%;
+    padding: 10px 0;
     border-bottom: 1px solid rgba(110, 130, 122, 0.77);
 }
 
-#ruler-icon-box {
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-    height: auto;
-    width: 20%;
+.stat-row p {
+    margin: 0;
 }
 
-.ruler-list {
-    display: flex;
-    justify-content: flex-start;
-    align-content: flex-start;
-    flex-direction: column;
-    padding: 5px;
-}
-
-#ruler-img {
-    height: 80%;
-    width: 80%;
+.stat-icon {
     display: flex;
     justify-content: center;
     align-items: center;
+    width: 20%;
+    font-size: 26px;
+}
+
+.stat-icon img {
+    width: 40px;
+    height: auto;
 }
 
 @media only screen and (max-width: 800px) {
-    #ruler-img {
-    height: 40%;
-    width: 40%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    }
-}
-
-#speed-icon-box {
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-    height: auto;
-    width: 20%;
-}
-
-.speed-list {
-    display: flex;
-    justify-content: flex-start;
-    align-content: flex-start;
-    flex-direction: column;
-    padding: 5px;
-}
-
-.speed-stats {
-    display: flex;
-    align-items: center;
-    flex-direction: row;
-    padding-top: 10px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid rgba(110, 130, 122, 0.77);
-}
-
-#speed-img {
-    height: 80%;
-    width: 80%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-@media only screen and (max-width: 800px) {
-    #speed-img {
-    height: 40%;
-    width: 40%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    .stat-icon img {
+        width: 28px;
     }
 }
 
@@ -532,3 +441,141 @@ tbody {
     background-color: rgb(217, 249, 67, 0.5);
     color: rgb(46,56,65);
 } 
+
+/* ---------- pages ---------- */
+[hidden] {
+    display: none !important;
+}
+
+.nav-bar a.active {
+    color: rgb(46,56,65);
+    font-weight: bold;
+}
+
+.page-content {
+    flex: 1;
+    min-width: 0;
+}
+
+#activities-view .page-content {
+    padding-top: 0;
+}
+
+/* ---------- fitness chart card ---------- */
+.card {
+    padding: 40px 20px;
+    background-color: rgb(226, 222, 233);
+    box-shadow: 2px 2px 10px rgba(110, 130, 122, 0.48);
+}
+
+.card-title {
+    color: rgb(110,130,122);
+    text-align: center;
+    font-size: 25px;
+    margin: 0 0 20px 0;
+}
+
+.card-note {
+    color: rgb(110,130,122);
+    text-align: center;
+    font-size: 12px;
+}
+
+.chart-wrap {
+    position: relative;
+    height: 340px;
+}
+
+/* ---------- sortable table ---------- */
+.table-wrap {
+    max-height: 70vh;
+    overflow: auto;
+}
+
+#rides th {
+    position: sticky;
+    top: 0;
+    background-color: rgb(217, 249, 67, 1);
+    padding: 6px 10px;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+}
+
+#rides th:hover,
+#rides th.sorted {
+    color: rgb(46,56,65);
+}
+
+#rides td {
+    padding: 3px 10px;
+}
+
+/* ---------- stats page extras ---------- */
+.page-content .card + .card {
+    margin-top: 40px;
+}
+
+.card a {
+    padding: 0;
+    color: rgb(46,56,65);
+    text-decoration: underline;
+}
+
+.stat-section {
+    width: 100%;
+    margin: 30px 0 0 0;
+    padding-bottom: 5px;
+    color: rgb(110,130,122);
+    font-weight: bold;
+    border-bottom: 1px solid rgba(110, 130, 122, 0.77);
+}
+
+.stat-section span {
+    font-weight: normal;
+    font-size: 11px;
+}
+
+/* ---------- personal records ---------- */
+.pr-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: rgb(46,56,65);
+    font-size: 13px;
+}
+
+.pr-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid rgba(110, 130, 122, 0.77);
+    vertical-align: top;
+}
+
+.pr-table .pr-value {
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.pr-table span {
+    color: rgb(110,130,122);
+    font-size: 11px;
+}
+
+@media only screen and (max-width: 800px) {
+    .pr-table {
+        font-size: 11px;
+    }
+}
+
+.pr-table tbody {
+    background-color: transparent;
+    border: none;
+}
+
+#stat-list,
+#consistency-list {
+    width: 100%;
+}
+
+#yoy-container .chart-wrap {
+    height: 460px;
+}
