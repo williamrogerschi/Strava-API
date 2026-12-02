@@ -4,6 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Strava API</title>
+    <script>
+        // Pick the theme before anything draws (no flash): saved choice, else the visitor's system setting
+        (function () {
+            var saved = null
+            try { saved = localStorage.getItem('theme') } catch (e) {}
+            var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        })()
+    </script>
     <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
     <script defer src="script.js"></script>
     <link rel="stylesheet" type="text/css" href="style.css">
@@ -29,6 +38,10 @@
             <a href="#activities" data-view="activities">Activities</a>
             <a href="#training" data-view="training">Training</a>
         </ul>
+        <div class="theme-toggle">
+            <input type="checkbox" id="theme-check" class="toggle">
+            <label for="theme-check"></label>
+        </div>
     </div>
 
     <div id="loading">Getting data...

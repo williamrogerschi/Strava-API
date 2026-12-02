@@ -14,6 +14,8 @@ const DAY = 864e5
 
 //////// ELEMENTS + STATE ////////
 const $ = (sel) => document.querySelector(sel)
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+const isDark = () => document.documentElement.dataset.theme === 'dark'
 const loading = $('#loading')
 const statList = $('#stat-list')
 const fitnessNote = $('#fitness-note')
@@ -216,9 +218,9 @@ const showConsistency = () => {
 
 
 //////// YEAR OVER YEAR (cumulative miles, last few years) ////////
-// Current year = Pirate Black. Older years use the Training heatmap palette, ordered so neighboring
+// Current year = Pirate Black (light gray in dark mode). Older years use the Training heatmap palette, ordered so neighboring
 // years contrast. Each time the palette runs out it repeats with a new line style: solid, dashed, dotted.
-const YOY_CURRENT = '#363837' // Pirate Black
+// current-year color comes from --yoy-current: Pirate Black in light mode, light gray in dark mode
 const YOY_PALETTE = [
   '#065eff', // cobalt (Pyramidal)
   '#ee1616', // red (HIIT)
@@ -229,7 +231,7 @@ const YOY_PALETTE = [
 ]
 const YOY_DASHES = [[], [6, 4], [2, 3]] // solid, dashed, dotted
 const yoyStyle = (i) => {
-  if (i === 0) return { color: YOY_CURRENT, dash: YOY_DASHES[0] }
+  if (i === 0) return { color: cssVar('--yoy-current'), dash: YOY_DASHES[0] }
   const n = i - 1
   return {
     color: YOY_PALETTE[n % YOY_PALETTE.length],
@@ -244,6 +246,7 @@ const dayOfYear = (iso) => {
 }
 
 const drawYearOverYear = () => {
+  Chart.getChart('yoy-chart')?.destroy() // so it can be redrawn when the theme changes
   // every year you have rides in, newest first
   const years = [...new Set(rides.map((r) => r.date.slice(0, 4)))].sort().reverse()
   const datasets = []
@@ -542,6 +545,12 @@ const initTraining = () => {
 
 //////// FITNESS & FORM CHART ////////
 Chart.defaults.font.family = "'Roboto Mono', monospace"
+// labels and grid lines follow the theme (re-run on toggle)
+const applyChartTheme = () => {
+  Chart.defaults.color = cssVar('--chart-text')
+  Chart.defaults.borderColor = cssVar('--chart-grid')
+}
+applyChartTheme()
 
 const drawFitness = (list) => {
   // One point per day (the day's last ride), oldest first, only where Intervals.icu has numbers
@@ -592,6 +601,8 @@ const drawFitness = (list) => {
 //////// HEATMAP ////////
 // Ride time per day, GitHub style. Lime to slate: one domain stop (minutes) per color, longer rides cap at the darkest.
 const HM_COLORS = ['#eef7c8', '#d9f943', '#8bb503', '#363837']
+const HM_COLORS_DARK = ['#2f3b1a', '#5f7a00', '#a3c80f', '#d9f943'] // dark mode: more riding = brighter lime
+const hmColors = () => (isDark() ? HM_COLORS_DARK : HM_COLORS)
 const HM_MINUTES = [0, 40, 80, 150]
 let hmCal = null
 let hmPeriod = null
@@ -626,7 +637,7 @@ const paintHeatmap = async (period) => {
       range: 12,
       domain: { type: 'month', gutter: domainGutter, label: { text: 'MMM', textAlign: 'start', position: 'top' } },
       subDomain: { type: 'ghDay', width: cell, height: cell, gutter, radius: Math.round(cell / 5) },
-      scale: { color: { type: 'linear', range: HM_COLORS, domain: HM_MINUTES, clamp: true } },
+      scale: { color: { type: 'linear', range: hmColors(), domain: HM_MINUTES, clamp: true } },
     },
     [
       [Tooltip, { text: (date, time, dayDate) => `${time ? time + ' minutes' : 'No rides'} on ${dayDate.format('LL')}` }],
@@ -643,7 +654,7 @@ const paintHeatmap = async (period) => {
 
   // GitHub-style legend: the four colors with their minute stops
   $('#heatmap-legend').innerHTML = `<span>Ride time</span>` +
-    HM_COLORS.map((c, i) => `<span class="hm-swatch" style="background:${c}"></span><span>${HM_MINUTES[i]}${i === HM_COLORS.length - 1 ? '+' : ''}</span>`).join('') +
+    hmColors().map((c, i) => `<span class="hm-swatch" style="background:${c}"></span><span>${HM_MINUTES[i]}${i === HM_MINUTES.length - 1 ? '+' : ''}</span>`).join('') +
     `<span>min</span>`
 }
 
@@ -689,18 +700,26 @@ const initActivitiesHeatmap = () => {
 
 
 //////// ACTIVITY TABLE (click a header to sort, click again to flip) ////////
-// show = what's displayed, key = what it sorts by, firstDir = direction on first click
+// show = what's displayed, key = what it sorts by (raw numbers), num = right-aligned, firstDir = direction on first click
+// fixed decimals so a column lines up (48.9 mi / 49.0 mi)
+const unit = (v, suffix, decimals = 0) =>
+  v == null ? null : `${v.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${suffix ? ` ${suffix}` : ''}`
 const columns = [
-  { label: 'Date', show: (r) => r.date.slice(0, 10), key: (r) => r.date },
-  { label: 'Name', show: (r) => r.name, key: (r) => (r.name || '').toLowerCase(), firstDir: 'asc' },
-  { label: 'Time (min.)', show: (r) => Math.floor(r.movingTime / 60), key: (r) => r.movingTime },
-  { label: 'Distance (miles)', show: (r) => round(r.distance * M_TO_MI, 2), key: (r) => r.distance },
-  { label: 'Elev. (ft)', show: (r) => fmt(r.elevation * M_TO_FT), key: (r) => r.elevation },
-  { label: 'Avg Speed', show: (r) => round(r.avgSpeed * MPS_TO_MPH, 1), key: (r) => r.avgSpeed },
-  { label: 'Power ⚡⚡', show: (r) => dash(r.avgWatts), key: (r) => r.avgWatts },
-  { label: 'NP', show: (r) => dash(r.np), key: (r) => r.np },
-  { label: 'Load', show: (r) => dash(r.load), key: (r) => r.load },
-  { label: 'Heart Rate ❤️', show: (r) => dash(r.avgHr), key: (r) => r.avgHr },
+  { label: 'Date', show: (r) => fmtDate(r.date), key: (r) => r.date },
+  {
+    label: 'Ride', key: (r) => (r.name || '').toLowerCase(), firstDir: 'asc', html: true, cls: 'ride',
+    show: (r) => (r.id
+      ? `<a href="https://intervals.icu/activities/${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a>`
+      : esc(r.name)),
+  },
+  { label: 'Time', show: (r) => fmtDuration(r.movingTime), key: (r) => r.movingTime, num: true },
+  { label: 'Distance', show: (r) => unit(r.distance * M_TO_MI, 'mi', 1), key: (r) => r.distance, num: true },
+  { label: 'Elevation', show: (r) => unit(r.elevation * M_TO_FT, 'ft'), key: (r) => r.elevation, num: true },
+  { label: 'Avg Speed', show: (r) => unit(r.avgSpeed * MPS_TO_MPH, 'mph', 1), key: (r) => r.avgSpeed, num: true },
+  { label: 'Power', show: (r) => unit(r.avgWatts, 'W'), key: (r) => r.avgWatts, num: true },
+  { label: 'NP', show: (r) => unit(r.np, 'W'), key: (r) => r.np, num: true },
+  { label: 'Load', show: (r) => unit(r.load, ''), key: (r) => r.load, num: true },
+  { label: 'Heart Rate', show: (r) => unit(r.avgHr, 'bpm'), key: (r) => r.avgHr, num: true },
 ]
 let sort = { col: 0, dir: 'desc' } // newest first
 
@@ -720,8 +739,10 @@ const renderTable = () => {
   columns.forEach((col, i) => {
     const th = document.createElement('th')
     const active = i === sort.col
-    th.textContent = col.label + (active ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : '')
+    th.innerHTML = `${col.label}<span class="sort-arrow">${active ? (sort.dir === 'asc' ? '↑' : '↓') : ''}</span>`
     th.classList.toggle('sorted', active)
+    th.classList.toggle('num', !!col.num)
+    if (col.cls) th.classList.add(col.cls)
     th.addEventListener('click', () => {
       sort = active
         ? { col: i, dir: sort.dir === 'asc' ? 'desc' : 'asc' }
@@ -734,7 +755,17 @@ const renderTable = () => {
   const body = table.createTBody()
   sorted.forEach((ride) => {
     const row = body.insertRow()
-    columns.forEach((col) => (row.insertCell().textContent = col.show(ride)))
+    columns.forEach((col) => {
+      const cell = row.insertCell()
+      const value = col.show(ride)
+      if (col.num) cell.className = 'num'
+      if (col.cls) cell.classList.add(col.cls)
+      if (value == null || (col.num && col.key(ride) == null)) {
+        cell.textContent = '–'
+        cell.classList.add('empty')
+      } else if (col.html) cell.innerHTML = value
+      else cell.textContent = value
+    })
   })
 }
 
@@ -800,6 +831,40 @@ navList.querySelectorAll('a').forEach((link) => {
   })
 })
 navList.addEventListener('mouseleave', () => navList.classList.remove('hovering'))
+
+
+//////// LIGHT / DARK MODE (same switch + icons as the portfolio) ////////
+// The <head> script already picked the starting theme (saved choice, else system setting).
+const themeCheck = $('#theme-check')
+const themeImg = $('.toggle-img')
+const syncThemeToggle = () => {
+  themeCheck.checked = isDark()
+  themeImg.src = isDark() ? './Assets/dm2.png' : './Assets/lm.png'
+  themeImg.alt = isDark() ? 'Switch to light mode' : 'Switch to dark mode'
+}
+
+const setTheme = (theme, remember = true) => {
+  document.documentElement.dataset.theme = theme
+  if (remember) {
+    try { localStorage.setItem('theme', theme) } catch (e) {}
+  }
+  syncThemeToggle()
+  // charts and heatmaps get some colors from JS, so redraw them in the new theme
+  applyChartTheme()
+  if (rides.length) drawYearOverYear()
+  fitnessChart?.update()
+  if (hmPeriod) paintHeatmap(hmPeriod)
+}
+
+themeCheck.addEventListener('change', () => setTheme(themeCheck.checked ? 'dark' : 'light'))
+syncThemeToggle()
+
+// If they've never picked one, keep following the system setting live
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+  let saved = null
+  try { saved = localStorage.getItem('theme') } catch (err) {}
+  if (!saved) setTheme(e.matches ? 'dark' : 'light', false)
+})
 
 
 //////// RESIZE: refit the heatmaps ////////

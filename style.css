@@ -1,3 +1,46 @@
+/* ---------- theme colors ----------
+   Light = the original colors, unchanged. Dark = "Night ride".
+   The nav bar, red accents and training palette are the same in both. */
+:root {
+    --bg: rgb(226, 222, 233);
+    --card: rgb(226, 222, 233);
+    --shadow: rgba(110, 130, 122, 0.48);
+    --text: rgb(46,56,65);
+    --muted: rgb(110,130,122);
+    --line-strong: rgba(110, 130, 122, 0.77);
+    --line: rgba(110, 130, 122, 0.3);
+    --line-faint: rgba(110, 130, 122, 0.2);
+    --header-line: rgba(46, 56, 65, 0.25);
+    --hover: rgba(46, 56, 53, 0.171);
+    --tint: rgba(46, 56, 65, 0.08);
+    --empty-text: rgba(46, 56, 65, 0.3);
+    --ch-text: rgba(0, 0, 0, 0.493);
+    --yoy-current: #363837; /* current-year line on the Miles chart */
+    --icon-filter: none;
+    --chart-text: #666; /* Chart.js's own defaults, so light mode is unchanged */
+    --chart-grid: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme='dark'] {
+    --bg: #212a31;
+    --card: #252e36;
+    --shadow: rgba(0, 0, 0, 0.35);
+    --text: #e6e9ec;
+    --muted: #9fb0bb;
+    --line-strong: rgba(255, 255, 255, 0.14);
+    --line: rgba(255, 255, 255, 0.09);
+    --line-faint: rgba(255, 255, 255, 0.07);
+    --header-line: rgba(255, 255, 255, 0.14);
+    --hover: rgba(255, 255, 255, 0.08);
+    --tint: rgba(255, 255, 255, 0.07);
+    --empty-text: rgba(230, 233, 236, 0.3);
+    --ch-text: rgba(255, 255, 255, 0.5);
+    --yoy-current: #e6e9ec;
+    --icon-filter: invert(0.92); /* black line icons turn light */
+    --chart-text: #9fb0bb;
+    --chart-grid: rgba(255, 255, 255, 0.08);
+}
+
 html {
     font-family: 'Roboto Mono', monospace;
 }
@@ -9,7 +52,7 @@ html {
 }
 
 body {
-    background-color: rgb(226, 222, 233);
+    background-color: var(--bg);
     margin: 0;
 }
 
@@ -42,7 +85,7 @@ ul {
 a {
     padding: 0 20px 0 20px;
     text-decoration: none;
-    color: rgb(110,130,122);
+    color: var(--muted);
 }
 
 a:hover {
@@ -138,7 +181,7 @@ a:hover {
     display: flex;
     justify-content: center;
     padding-top: 20px;
-    color: rgb(46,56,65);
+    color: var(--text);
   }
 
   #gif {
@@ -165,7 +208,7 @@ a:hover {
     width: 40%;
     height: 100%;
     padding: 20px;
-    color: rgb(46,56,65);
+    color: var(--text);
 }
 
 @media only screen and (max-width: 800px) {
@@ -208,7 +251,7 @@ a:hover {
     justify-content: center;
     font-size: 1em;
     font-weight: bold;
-    color: rgb(110,130,122);
+    color: var(--muted);
 }
 
 @media only screen and (max-width: 800px) {
@@ -277,7 +320,7 @@ a:hover {
 }
 
 #hm-title {
-    color: rgb(110,130,122);
+    color: var(--muted);
     margin: auto;
     display: flex;
     justify-content: center;
@@ -293,12 +336,12 @@ a:hover {
     flex-direction: column;
     padding-top: 60px;
     padding-bottom: 60px;
-    background-color:rgb(226, 222, 233);
-    box-shadow: 2px 2px 10px rgba(110, 130, 122, 0.48);
+    background-color:var(--card);
+    box-shadow: 2px 2px 10px var(--shadow);
 }
 
 .ch-container {
-    color: rgba(0, 0, 0, 0.493);
+    color: var(--ch-text);
     font-weight: bold;
     margin: auto;
     display: flex;
@@ -322,7 +365,7 @@ a:hover {
     padding: 5px;
     display: flex;
     justify-content: center;
-    color:rgba(0, 0, 0, 0.493);
+    color:var(--ch-text);
 }
 
 #stat-icons {
@@ -331,14 +374,14 @@ a:hover {
     justify-content: flex-start;
     align-items: center;
     flex-direction: column;
-    color: rgb(46,56,65);
+    color: var(--text);
     font-size: 12px;
     padding-top: 50px;
 }
 
 .dropbtn {
-    background-color: rgb(217, 249, 67, 1);
-    color: rgb(46,56,65);
+    background-color: rgb(238, 22, 22);
+    color: rgb(217, 249, 67);
     padding: 5px 20px 5px 20px;
     font-size: 16px;
     border: 1px solid rgba(110, 130, 122, 0.77);
@@ -346,7 +389,7 @@ a:hover {
     cursor: pointer;
     width: auto;
     font-family: 'Roboto Mono', monospace;
-    box-shadow: 1px 1px 4px rgba(110, 130, 122, 0.77);
+    /* box-shadow: 1px 1px 4px rgba(110, 130, 122, 0.77); */
   }
 
   @media only screen and (max-width: 800px) {
@@ -357,7 +400,8 @@ a:hover {
   }
   
   .dropbtn:hover, .dropbtn:focus {
-    background-color: rgb(217, 249, 67, 0.5);
+    background-color: rgb(217, 249, 67);
+    color: rgb(238, 22, 22);
     border: 1px solid rgba(110, 130, 122, 0.77);
   }
   
@@ -396,8 +440,8 @@ a:hover {
     display: flex;
     justify-content: flex-start;
     align-content: flex-end;
-    color: rgb(110,130,122);
-    border-bottom: 1px solid rgba(110, 130, 122, 0.77);
+    color: var(--muted);
+    border-bottom: 1px solid var(--line-strong);
 }
 
 .stat-row {
@@ -405,7 +449,7 @@ a:hover {
     align-items: center;
     width: 100%;
     padding: 10px 0;
-    border-bottom: 1px solid rgba(110, 130, 122, 0.77);
+    border-bottom: 1px solid var(--line-strong);
 }
 
 .stat-row p {
@@ -439,7 +483,7 @@ a:hover {
 }
 
 #act-title {
-    color: rgb(110,130,122);
+    color: var(--muted);
     margin: auto;
     display: flex;
     justify-content: center;
@@ -451,15 +495,11 @@ a:hover {
 #activity-container {
     padding: 60px 10px 60px 10px;
     border-radius: 16px;
-    background-color:rgb(226, 222, 233);
-    box-shadow: 2px 2px 10px rgb(110,130,122, 0.48);
+    background-color:var(--card);
+    box-shadow: 2px 2px 10px var(--shadow);
     margin-top: 60px;
 }
 
-#rides {
-    border: 1px solid rgb(46,56,65, 0.25);
-    width: auto;
-}
 
 @media only screen and (max-width: 800px) {
     #activity-container {
@@ -470,17 +510,6 @@ a:hover {
     }
 }
 
-thead {
-    color: rgb(46,56,65, 0.5);
-    background-color: rgb(217, 249, 67, 1);
-    border: 1px solid rgb(46,56,65);
-}
-
-tbody {
-    border: 1px solid black;
-    background-color: rgb(217, 249, 67, 0.5);
-    color: rgb(46,56,65);
-} 
 
 /* ---------- pages ---------- */
 [hidden] {
@@ -500,19 +529,19 @@ tbody {
 .card {
     padding: 40px 20px;
     border-radius: 16px;
-    background-color: rgb(226, 222, 233);
-    box-shadow: 2px 2px 10px rgba(110, 130, 122, 0.48);
+    background-color: var(--card);
+    box-shadow: 2px 2px 10px var(--shadow);
 }
 
 .card-title {
-    color: rgb(110,130,122);
+    color: var(--muted);
     text-align: center;
     font-size: 25px;
     margin: 0 0 20px 0;
 }
 
 .card-note {
-    color: rgb(110,130,122);
+    color: var(--muted);
     text-align: center;
     font-size: 12px;
 }
@@ -522,17 +551,34 @@ tbody {
     height: 340px;
 }
 
-/* ---------- sortable table ---------- */
+/* ---------- sortable table (modern: no fills, thin dividers, pinned header) ---------- */
 .table-wrap {
     max-height: 70vh;
     overflow: auto;
+    border-radius: 12px;
+}
+
+#rides {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+    color: var(--text);
 }
 
 #rides th {
     position: sticky;
     top: 0;
-    background-color: rgb(217, 249, 67, 1);
-    padding: 6px 10px;
+    z-index: 1;
+    padding: 12px 14px;
+    background-color: var(--card); /* same as the card, so rows slide under it */
+    border-bottom: 1.5px solid var(--header-line);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: normal;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: left;
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
@@ -540,11 +586,61 @@ tbody {
 
 #rides th:hover,
 #rides th.sorted {
-    color: rgb(46,56,65);
+    color: var(--text);
+}
+
+#rides th.sorted {
+    font-weight: bold;
+}
+
+#rides .sort-arrow {
+    margin-left: 4px;
+}
+
+#rides .sort-arrow:empty {
+    display: none; /* no gap when the column isn't sorted, so right-aligned headers sit over their numbers */
 }
 
 #rides td {
-    padding: 3px 10px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--line-faint);
+    white-space: nowrap;
+}
+
+/* long ride names wrap instead of stretching the whole column */
+#rides .ride {
+    width: 260px;
+    max-width: 260px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+
+#rides .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+#rides td.empty {
+    color: var(--empty-text);
+}
+
+#rides tbody tr:hover td {
+    background-color: var(--hover);
+}
+
+#rides tbody tr:hover td:first-child { border-radius: 10px 0 0 10px; }
+#rides tbody tr:hover td:last-child { border-radius: 0 10px 10px 0; }
+
+#rides td a {
+    padding: 0;
+    color: var(--text);
+    font-weight: bold;
+    text-decoration: none;
+}
+
+#rides td a:hover {
+    text-decoration: underline;
 }
 
 /* ---------- stats page extras ---------- */
@@ -553,7 +649,7 @@ tbody {
 }
 
 .card a {
-    color: rgb(46,56,65);
+    color: var(--text);
     text-decoration: underline;
 }
 
@@ -561,9 +657,9 @@ tbody {
     width: 100%;
     margin: 30px 0 0 0;
     padding-bottom: 5px;
-    color: rgb(110,130,122);
+    color: var(--muted);
     font-weight: bold;
-    border-bottom: 1px solid rgba(110, 130, 122, 0.77);
+    border-bottom: 1px solid var(--line-strong);
 }
 
 .stat-section span {
@@ -575,13 +671,13 @@ tbody {
 .pr-table {
     width: 100%;
     border-collapse: collapse;
-    color: rgb(46,56,65);
+    color: var(--text);
     font-size: 13px;
 }
 
 .pr-table td {
     padding: 10px 8px;
-    border-bottom: 1px solid rgba(110, 130, 122, 0.77);
+    border-bottom: 1px solid var(--line-strong);
     vertical-align: top;
 }
 
@@ -596,11 +692,11 @@ tbody {
 }
 
 .pr-table .pr-ride:hover {
-    background-color: rgba(46, 56, 53, 0.171);
+    background-color: var(--hover);
 }
 
 .pr-table .pr-ride .pr-name {
-    color: rgb(46,56,65);
+    color: var(--text);
     font-size: inherit;
     text-decoration: underline;
 }
@@ -612,7 +708,7 @@ tbody {
 }
 
 .pr-table span {
-    color: rgb(110,130,122);
+    color: var(--muted);
     font-size: 11px;
 }
 
@@ -651,17 +747,17 @@ tbody {
     gap: 10px;
     padding: 5px 8px;
     border: none;
-    border-bottom: 1px solid rgba(110, 130, 122, 0.3);
+    border-bottom: 1px solid var(--line);
     background: none;
     font-family: 'Roboto Mono', monospace;
     font-size: 12px;
-    color: rgb(46,56,65);
+    color: var(--text);
     cursor: pointer;
     text-align: left;
 }
 
 .yoy-legend button:hover {
-    background-color:  rgba(46, 56, 53, 0.171);
+    background-color:  var(--hover);
     border-radius: 8px;
 }
 
@@ -689,11 +785,11 @@ tbody {
 }
 
 /* year stepper arrows */
-.chip-arrow {
+.chip.chip-arrow {
     width: 34px;
     height: 34px;
-    padding: 0;
-    font-size: 16px;
+    padding: 0 0 3px;
+    font-size: 26px;
     line-height: 1;
 }
 
@@ -715,11 +811,11 @@ tbody {
 }
 
 #cal-heatmap .ch-subdomain-bg {
-    fill: rgba(46, 56, 65, 0.08);
+    fill: var(--tint);
 }
 
 #cal-heatmap text {
-    fill: rgb(110,130,122);
+    fill: var(--muted);
     font-family: 'Roboto Mono', monospace;
     font-size: 11px;
 }
@@ -731,7 +827,7 @@ tbody {
     gap: 6px;
     margin-top: 14px;
     font-size: 11px;
-    color: rgb(110,130,122);
+    color: var(--muted);
 }
 
 .hm-legend span:first-child {
@@ -760,12 +856,12 @@ tbody {
 
 .chip {
     padding: 6px 16px;
-    border: 1.5px solid rgb(46,56,65);
     border-radius: 999px;
+    border: 1px solid rgba(110, 130, 122, 0.77);
     background: transparent;
     font-family: 'Roboto Mono', monospace;
     font-size: 13px;
-    color: rgb(46,56,65);
+    color: var(--text);
     cursor: pointer;
     transition: background-color 0.2s, color 0.2s;
 }
@@ -829,13 +925,13 @@ tbody {
 .tid-meta {
     margin: 2px 0 0 0;
     font-size: 12px;
-    color: rgb(110,130,122);
+    color: var(--muted);
 }
 
 .tid-about {
     margin: 10px 0 16px 0;
     font-size: 12px;
-    color: rgb(46,56,65);
+    color: var(--text);
 }
 
 .tid-bar {
@@ -859,9 +955,9 @@ tbody {
     align-items: center;
     gap: 10px;
     padding: 7px 4px;
-    border-bottom: 1px solid rgba(110, 130, 122, 0.3);
+    border-bottom: 1px solid var(--line);
     font-size: 12px;
-    color: rgb(46,56,65);
+    color: var(--text);
 }
 
 .tid-row-item .swatch {
@@ -870,7 +966,7 @@ tbody {
 }
 
 .tid-row-item .tid-zones {
-    color: rgb(110,130,122);
+    color: var(--muted);
 }
 
 .tid-row-item .tid-pct {
@@ -918,13 +1014,13 @@ tbody {
 .tid-weekly-head {
     margin-bottom: 3px;
     font-size: 11px;
-    color: rgb(110,130,122);
+    color: var(--muted);
 }
 
 .tid-wk-year {
     font-size: 12px;
     font-weight: bold;
-    color: rgb(46,56,65);
+    color: var(--text);
 }
 
 .tid-wk {
@@ -934,15 +1030,15 @@ tbody {
 }
 
 .tid-wk.empty {
-    background-color: rgba(46, 56, 65, 0.08);
+    background-color: var(--tint);
 }
 
 #tid-heatmap .ch-subdomain-bg {
-    fill: rgba(46, 56, 65, 0.08);
+    fill: var(--tint);
 }
 
 #tid-heatmap text {
-    fill: rgb(110,130,122);
+    fill: var(--muted);
     font-family: 'Roboto Mono', monospace;
     font-size: 11px;
 }
@@ -961,9 +1057,9 @@ tbody {
     align-items: center;
     padding: 4px 12px;
     border-radius: 999px;
-    background-color: rgba(46, 56, 65, 0.08);
+    background-color: var(--tint);
     font-size: 12px;
-    color: rgb(46,56,65);
+    color: var(--text);
     cursor: default;
 }
 
@@ -1014,4 +1110,77 @@ tbody {
     margin-left: -4px;
     background: inherit;
     transform: rotate(45deg);
+}
+
+
+/* black line-art stat icons flip to light in dark mode */
+.stat-icon img {
+    filter: var(--icon-filter);
+}
+
+/* ---------- theme toggle (same switch + icons as the portfolio) ---------- */
+.theme-toggle {
+    margin-left: auto;
+    margin-right: 16px;
+    display: flex;
+    align-items: center;
+}
+
+.theme-toggle .toggle {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.theme-toggle label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+/* track */
+.theme-toggle label::before {
+    content: '';
+    width: 2em;
+    height: 1em;
+    border-radius: 1em;
+    background-color: rgb(238, 22, 22);
+    transition: background-color 500ms ease-in-out;
+}
+
+/* dark mode keeps the slate track */
+.theme-toggle .toggle:checked + label::before {
+    background-color: rgb(46,56,65);
+}
+
+/* knob */
+.theme-toggle label::after {
+    content: '';
+    position: absolute;
+    left: 0.15em;
+    top: 50%;
+    width: 0.7em;
+    height: 0.7em;
+    margin-top: -0.35em;
+    border-radius: 1em;
+    background-color: rgb(217, 249, 67);
+    transition: transform 500ms ease-in-out;
+}
+
+.theme-toggle .toggle:checked + label::after {
+    transform: translateX(1em);
+}
+
+.theme-toggle .toggle:focus-visible + label::before {
+    outline: 2px solid rgb(238, 22, 22);
+    outline-offset: 2px;
+}
+
+.theme-toggle .toggle-img {
+    width: 1.8em;
+    height: 1.8em;
+    border-radius: 100px;
 }
