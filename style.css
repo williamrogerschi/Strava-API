@@ -354,10 +354,31 @@ a:hover {
 }
 
 @media only screen and (max-width: 800px) {
+    /* width:auto (not 100%) so padding doesn't push the card past the screen;
+       the heatmap itself scrolls inside the card (see #cal-heatmap) */
     #heatmap-container {
-        width: 100%; 
-        overflow-x: scroll;
+        width: auto;
+        min-width: 0; /* flex items default to their content's width, which is the full 12-month heatmap */
+        box-sizing: border-box;
+        max-width: 100%;
         font-size: 12px;
+    }
+
+    #cal-heatmap {
+        min-width: 0;
+    }
+
+    /* keep [Last 12 Months] [‹] [year] [›] on one row on phones */
+    #hm-picker {
+        gap: 6px;
+    }
+
+    #hm-picker .chip:not(.chip-arrow) {
+        padding: 6px 12px;
+    }
+
+    #hm-picker .chip-year {
+        min-width: 64px;
     }
 }
 
@@ -905,7 +926,7 @@ a.ride-card:active {
 
 #cal-heatmap {
     display: flex;
-    justify-content: center;
+    justify-content: safe center; /* centers when it fits, starts at the left edge when it scrolls */
     max-width: 100%;
     overflow-x: auto;
 }

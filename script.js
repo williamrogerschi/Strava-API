@@ -650,7 +650,11 @@ const paintHeatmap = async (period) => {
         padding: [25, 5, 0, 0],
       }],
     ]
-  )
+  ).then(() => {
+    // on narrow screens the heatmap scrolls sideways: start at the newest months, like GitHub
+    const box = $('#cal-heatmap')
+    box.scrollLeft = box.scrollWidth
+  })
 
   // GitHub-style legend: the four colors with their minute stops
   $('#heatmap-legend').innerHTML = `<span>Ride time</span>` +
