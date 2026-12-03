@@ -725,6 +725,7 @@ let sort = { col: 0, dir: 'desc' } // newest first
 
 const renderTable = () => {
   const { key } = columns[sort.col]
+  table.innerHTML = '' // header + rows get rebuilt below
   const sorted = [...rides].sort((a, b) => {
     const x = key(a)
     const y = key(b)
@@ -734,7 +735,6 @@ const renderTable = () => {
     return sort.dir === 'asc' ? cmp : -cmp
   })
 
-  table.innerHTML = ''
   const head = table.createTHead().insertRow()
   columns.forEach((col, i) => {
     const th = document.createElement('th')
@@ -767,7 +767,61 @@ const renderTable = () => {
       else cell.textContent = value
     })
   })
+
+  renderCards(sorted)
 }
+
+
+//////// ACTIVITY CARDS (phones; same rides + same sort as the table) ////////
+// chips pick a table column to sort by, tapping the active chip flips the direction
+const CARD_SORTS = [['Newest', 'Date'], ['Distance', 'Distance'], ['Elevation', 'Elevation'], ['Time', 'Time'],
+  ['Load', 'Load'], ['Power', 'NP'], ['Speed', 'Avg Speed']]
+  .map(([label, col]) => ({ label, col: columns.findIndex((c) => c.label === col) }))
+const CARD_PAGE = 25
+let cardsShown = CARD_PAGE
+
+const cardHtml = (r) => {
+  const big = [
+    ['Distance', unit(r.distance * M_TO_MI, 'mi', 1)],
+    ['Elev', unit(r.elevation * M_TO_FT, 'ft')],
+    ['Time', fmtDuration(r.movingTime)],
+  ]
+  const small = [
+    [r.avgSpeed == null ? null : (r.avgSpeed * MPS_TO_MPH).toFixed(1), 'mph'],
+    [r.avgWatts, 'W'], [r.np, 'W NP'], [r.avgHr, 'bpm'], [r.load, 'load'],
+  ].filter(([v]) => v != null)
+  const body = `
+    <div class="rc-date">${fmtDate(r.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
+    <div class="rc-name">${esc(r.name)}</div>
+    <div class="rc-big">${big.map(([l, v]) => `<div><div class="rc-label">${l}</div><div class="rc-value">${v ?? '–'}</div></div>`).join('')}</div>
+    ${small.length ? `<div class="rc-small">${small.map(([v, u]) => `<span><b>${v}</b> ${u}</span>`).join('')}</div>` : ''}`
+  return r.id
+    ? `<a class="ride-card" href="https://intervals.icu/activities/${esc(r.id)}" target="_blank" rel="noopener">${body}</a>`
+    : `<div class="ride-card">${body}</div>`
+}
+
+const renderCards = (sorted) => {
+  $('#ride-sort').innerHTML = CARD_SORTS.map((s, i) => {
+    const on = s.col === sort.col
+    return `<button type="button" class="chip${on ? ' active' : ''}" data-i="${i}">${s.label}${on ? (sort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>`
+  }).join('')
+  $('#ride-cards').innerHTML = sorted.slice(0, cardsShown).map(cardHtml).join('')
+  $('#ride-more').hidden = cardsShown >= sorted.length
+}
+
+$('#ride-sort').addEventListener('click', (e) => {
+  const btn = e.target.closest('button')
+  if (!btn) return
+  const { col } = CARD_SORTS[btn.dataset.i]
+  sort = col === sort.col ? { col, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: 'desc' }
+  cardsShown = CARD_PAGE
+  renderTable()
+})
+
+$('#ride-more').addEventListener('click', () => {
+  cardsShown += CARD_PAGE
+  renderTable()
+})
 
 
 //////// MAIN: LOAD EVERYTHING ON PAGE LOAD ////////
@@ -839,6 +893,7 @@ const themeCheck = $('#theme-check')
 const themeImg = $('.toggle-img')
 const syncThemeToggle = () => {
   themeCheck.checked = isDark()
+  if (!themeImg) return // icon is optional
   themeImg.src = isDark() ? './Assets/dm2.png' : './Assets/lm.png'
   themeImg.alt = isDark() ? 'Switch to light mode' : 'Switch to dark mode'
 }

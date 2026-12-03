@@ -2,8 +2,8 @@
    Light = the original colors, unchanged. Dark = "Night ride".
    The nav bar, red accents and training palette are the same in both. */
 :root {
-    --bg: rgb(226, 222, 233);
-    --card: rgb(226, 222, 233);
+    --bg: #ececec;
+    --card: rgb(234, 231, 240);
     --shadow: rgba(110, 130, 122, 0.48);
     --text: rgb(46,56,65);
     --muted: rgb(110,130,122);
@@ -57,7 +57,7 @@ body {
 }
 
 #header-img {
-    background-image: url('./Assets/dune.jpeg');
+    background-image: url('./Assets/att-grain.jpg');
     background-size: cover;
     background-position: 60% 52%;
     height: 50vh;
@@ -89,7 +89,7 @@ a {
 }
 
 a:hover {
-    color: rgb(177,186,236);
+    color: rgb(217, 249, 67);
 }
 
 @media only screen and (max-width: 800px) {
@@ -637,6 +637,106 @@ a:hover {
     color: var(--text);
     font-weight: bold;
     text-decoration: none;
+}
+
+/* ---------- activity cards (phones only; table hides below 800px) ---------- */
+#ride-sort,
+#ride-cards,
+#ride-more {
+    display: none;
+}
+
+@media only screen and (max-width: 800px) {
+    #activity-container {
+        overflow-x: visible;
+        padding: 30px 12px;
+    }
+
+    #activity-container .table-wrap {
+        display: none;
+    }
+
+    #ride-sort {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 14px;
+    }
+
+    #ride-sort .chip {
+        flex: 0 0 auto;
+        padding: 5px 12px;
+        font-size: 12px;
+    }
+
+    #ride-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    #ride-more {
+        display: block;
+        margin: 16px auto 0;
+    }
+}
+
+.ride-card {
+    display: block;
+    padding: 12px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+    color: var(--text);
+    text-decoration: none;
+    font-family: 'Roboto Mono', monospace;
+    transition: background-color 0.2s;
+}
+
+a.ride-card:hover,
+a.ride-card:active {
+    background-color: var(--hover);
+}
+
+.rc-date,
+.rc-label {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.rc-name {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    margin: 2px 0 10px;
+    overflow-wrap: anywhere;
+}
+
+.rc-big {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.rc-value {
+    font-size: 17px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.rc-small {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    font-size: 11px;
+    color: rgb(238, 22, 22);
+}
+
+.rc-small b {
+    color: var(--text);
+    font-weight: 600;
 }
 
 #rides td a:hover {
